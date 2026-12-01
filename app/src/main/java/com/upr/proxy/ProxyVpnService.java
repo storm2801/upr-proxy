@@ -113,7 +113,9 @@ public class ProxyVpnService extends VpnService {
             // que no resolvía nada y causaba fallos de conexión).
             for (String dns : new String[]{"10.2.144.1", "10.2.1.8"}) {  // DNS de la UPR (modo uni)
                 try {
-                    builder.addDnsServer(InetAddress.getByName(dns));
+                                        // Fake-IP DNS interno de hev (mapdns en 10.0.0.1:53)
+                    builder.addDnsServer(InetAddress.getByName("10.0.0.1"));
+builder.addDnsServer(InetAddress.getByName(dns));
                     L.i(TAG, "DNS del túnel: " + dns);
                 } catch (Exception e) {
                     L.w(TAG, "No se pudo añadir DNS " + dns + ": " + e.getMessage());

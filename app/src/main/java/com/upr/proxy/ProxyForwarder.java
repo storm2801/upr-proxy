@@ -67,7 +67,18 @@ public class ProxyForwarder implements Runnable {
                 w.write("socks5:\n");
                 w.write("  port: 1080\n");
                 w.write("  address: 127.0.0.1\n");
-                w.write("  udp: false\n\n");  // Fix: forzar TCP
+                w.write("  udp: false\n\n");
+                // Fake-IP DNS: hev intercepta consultas DNS y responde con IPs
+                // ficticias 198.18.0.x. Cuando llega un CONNECT a esa IP,
+                // reescribe el destino al hostname real (SOCKS5 ATYP=domain).
+                // Asi el proxy UPR recibe hostname:443 y no IP:443, que es
+                // lo unico que acepta. Permite Google, YouTube, Chrome.
+                w.write("mapdns:\n");
+                w.write("  address: 10.0.0.1\n");
+                w.write("  port: 53\n");
+                w.write("  network: 198.18.0.0\n");
+                w.write("  netmask: 255.255.0.0\n");
+                w.write("  cache-size: 10000\n");
                 w.write("misc:\n");
                 w.write("  task-stack-size: 20480\n");
                 w.write("  connect-timeout: 10000\n");
