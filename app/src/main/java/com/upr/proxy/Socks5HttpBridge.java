@@ -27,10 +27,10 @@ public class Socks5HttpBridge {
     private static final String TAG = "Socks5HttpBridge";
     private static final int LISTEN_PORT = 1080;
     private static final int BUFFER_SIZE = 8192;
-    private static final int CONNECT_TIMEOUT_MS = 15000;
+    private static final int CONNECT_TIMEOUT_MS = 8000;
     /** Reintentos ante 503 Service Unavailable (transitorio por congestión del proxy). */
-    private static final int MAX_RETRIES_503 = 2;
-    private static final long RETRY_BACKOFF_MS = 400;
+    private static final int MAX_RETRIES_503 = 1;
+    private static final long RETRY_BACKOFF_MS = 200;
 
     private final String httpProxyHost;
     private final int httpProxyPort;
@@ -42,6 +42,53 @@ public class Socks5HttpBridge {
     private final AtomicBoolean running = new AtomicBoolean(false);
     private final Set<Socket> openSockets =
             Collections.synchronizedSet(new HashSet<Socket>());
+
+    // ---- Reverse DNS: convierte IPs en hostnames para que el proxy acepte ----
+    private final java.util.Map<String, String> reverseDnsCache =
+            java.util.Collections.synchronizedMap(
+                    new java.util.LinkedHashMap<String, String>(256, 0.75f, true) {
+                        @Override
+                        protected boolean removeEldestEntry(java.util.Map.Entry<String, String> e) {
+                            return size() > 512;
+                        }
+                    });
+
+    private boolean isIpLiteral(String s) {
+        if (s == null || s.isEmpty()) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (!(Character.isDigit(c) || c == '.' || c == ':'
+                    || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private String resolveHostname(String ipOrHost) {
+        if (!isIpLiteral(ipOrHost)) return ipOrHost;
+
+        String cached = reverseDnsCache.get(ipOrHost);
+        if (cached != null) return cached;
+
+        try {
+            java.net.InetAddress addr = java.net.InetAddress.getByName(ipOrHost);
+            String canon = addr.getCanonicalHostName();
+            if (canon != null && !canon.isEmpty()
+                    && !isIpLiteral(canon)
+                    && !canon.equals(ipOrHost)
+                    && canon.contains(".")) {
+                L.i(TAG, "Reverse DNS: " + ipOrHost + " -> " + canon);
+                reverseDnsCache.put(ipOrHost, canon);
+                return canon;
+            }
+        } catch (Exception e) {
+            L.w(TAG, "Reverse DNS fallo para " + ipOrHost + ": " + e.getMessage());
+        }
+
+        reverseDnsCache.put(ipOrHost, ipOrHost);
+        return ipOrHost;
+    }
 
     public Socks5HttpBridge(String host, int port, String user, String pass) {
         this.httpProxyHost = host;
@@ -122,6 +169,8 @@ public class Socks5HttpBridge {
         boolean counted = false;
         try {
             client.setTcpNoDelay(true);
+            client.setSendBufferSize(131072);
+            client.setReceiveBufferSize(131072);
             InputStream in = client.getInputStream();
             OutputStream out = client.getOutputStream();
 
@@ -179,6 +228,8 @@ public class Socks5HttpBridge {
             if (!readFully(in, portBuf)) return;
             int destPort = ((portBuf[0] & 0xFF) << 8) | (portBuf[1] & 0xFF);
 
+            // Reverse DNS se hace solo en retry 403 (ver abajo)
+
             // L.d(TAG, "CONNECT → " + host + ":" + destPort);
 
             // ---- Conectar al proxy HTTP (con reintentos ante 503) ----
@@ -191,9 +242,12 @@ public class Socks5HttpBridge {
                 Socket proxy = new Socket();
                 openSockets.add(proxy);
                 try {
+                    proxy.setSendBufferSize(131072);
+                    proxy.setReceiveBufferSize(131072);
                     proxy.connect(new InetSocketAddress(httpProxyHost, httpProxyPort),
                             CONNECT_TIMEOUT_MS);
                     proxy.setTcpNoDelay(true);
+                    proxy.setKeepAlive(true);
 
                     OutputStream pOut = proxy.getOutputStream();
                     InputStream pIn = proxy.getInputStream();
@@ -241,6 +295,22 @@ public class Socks5HttpBridge {
                                 Thread.currentThread().interrupt();
                             }
                             continue;
+                        }
+                        // 403 puede significar que el proxy solo acepta hostnames.
+                        // Intentar reverse DNS UNA SOLA VEZ si el destino era IP.
+                        if (statusLine != null && statusLine.contains(" 403 ")
+                                && isIpLiteral(host)) {
+                            String hostname = resolveHostname(host);
+                            if (!hostname.equals(host)) {
+                                L.i(TAG, "403 en IP, reintentando como " + hostname);
+                                host = hostname;
+                                openSockets.remove(proxy);
+                                try { proxy.close(); } catch (IOException ignored) {}
+                                attempt++;  // cuenta como reintento
+                                if (attempt <= MAX_RETRIES_503 + 1) {
+                                    continue;  // vuelve al while
+                                }
+                            }
                         }
                         L.w(TAG, "Proxy rechazó CONNECT: " + statusLine);
                         sendSocksReply(out, 0x05);
@@ -346,18 +416,29 @@ public class Socks5HttpBridge {
 
     /** Copia bytes hasta EOF. No cierra sockets: eso lo hace handleClient. */
     private void pipe(InputStream src, OutputStream dst, boolean isDownstream) {
-        byte[] buf = new byte[BUFFER_SIZE];
+        // Buffer más grande y flush coalescido: no hacemos flush en cada write.
+        // Se hace flush cada 20ms o cuando el buffer alcanza 16KB, lo primero.
+        byte[] buf = new byte[32768];
         try {
             int n;
+            long lastFlush = System.currentTimeMillis();
+            int pending = 0;
             while ((n = src.read(buf)) != -1) {
                 dst.write(buf, 0, n);
-                dst.flush();
+                pending += n;
+                long now = System.currentTimeMillis();
+                if (now - lastFlush >= 20 || pending >= 16384) {
+                    dst.flush();
+                    lastFlush = now;
+                    pending = 0;
+                }
                 if (isDownstream) {
                     ProxyStatus.bytesReceived.addAndGet(n);
                 } else {
                     ProxyStatus.bytesSent.addAndGet(n);
                 }
             }
+            dst.flush();
         } catch (IOException ignored) {
             // normal al cerrar la conexión
         }
