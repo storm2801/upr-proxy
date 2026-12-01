@@ -38,3 +38,14 @@ No conecta: probar otro puerto.
 ## Licencia
 
 MIT. Ver LICENSE.
+
+## Requisitos en el móvil
+
+Para que la VPN funcione correctamente, **es imprescindible** desactivar el proxy manual en la configuración WiFi del dispositivo:
+
+1.  Ve a **Ajustes → Conexiones → WiFi**.
+2.  Toca el engranaje ⚙️ junto a la red **UPR**.
+3.  Busca la opción **Proxy** y cámbiala de **"Manual"** a **"Ninguno"**.
+4.  Guarda los cambios.
+
+> **¿Por qué?** Si el proxy del WiFi está activo, Android intentará usarlo en paralelo con la VPN, causando errores de autenticación (`407`) y conflictos de red.
