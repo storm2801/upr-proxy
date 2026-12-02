@@ -80,7 +80,7 @@ public class UpdateChecker {
                 String name = a.optString("name", "");
                 if (name.toLowerCase().endsWith(".apk")) {
                     // Priorizar el APK que coincida con la version (ej. "v1.1.1")
-                    if (info.apkUrl.isEmpty() || name.contains(tag)) {
+                    if (info.apkUrl == null || info.apkUrl.isEmpty() || name.contains(tag)) {
                         info.apkUrl = a.optString("browser_download_url", "");
                         info.apkSize = a.optLong("size", 0);
                     }

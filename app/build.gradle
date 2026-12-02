@@ -16,8 +16,8 @@ android {
         applicationId "com.upr.proxy"
         minSdk 26
         targetSdk 34
-        versionCode 49
-        versionName "1.1.4"
+        versionCode 50
+        versionName "1.1.5"
 
         // Solo incluir las arquitecturas ARM (99% de los móviles modernos)
         ndk {
