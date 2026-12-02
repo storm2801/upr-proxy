@@ -17,7 +17,7 @@ android {
         minSdk 26
         targetSdk 34
         versionCode 44
-        versionName "1.0.2"
+        versionName "1.0.0"
 
         // Solo incluir las arquitecturas ARM (99% de los móviles modernos)
         ndk {
