@@ -12,11 +12,7 @@ import java.net.URL;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Descarga el APK de actualización en /cache/updates/.
- */
 public class UpdateDownloader {
-
     private static final String TAG = "UpdateDownloader";
     private static final int TIMEOUT_MS = 15000;
     private static final ExecutorService pool = Executors.newSingleThreadExecutor();
@@ -75,6 +71,13 @@ public class UpdateDownloader {
                             }
                         }
                     }
+                }
+
+                // VERIFICACIÓN DE INTEGRIDAD: El tamaño en disco debe coincidir con el de la red
+                if (total > 0 && out.length() != total) {
+                    out.delete();
+                    ui.post(() -> cb.onError("Descarga incompleta (Fallo de integridad)"));
+                    return;
                 }
 
                 final File fOut = out;
