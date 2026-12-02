@@ -73,10 +73,23 @@ public class UpdateDownloader {
                     }
                 }
 
-                // VERIFICACIÓN DE INTEGRIDAD: El tamaño en disco debe coincidir con el de la red
+                // VERIFICACIÓN 1: Tamaño
                 if (total > 0 && out.length() != total) {
                     out.delete();
-                    ui.post(() -> cb.onError("Descarga incompleta (Fallo de integridad)"));
+                    ui.post(() -> cb.onError("Descarga incompleta (Tamaño incorrecto)"));
+                    return;
+                }
+                // VERIFICACIÓN 2: Magic Bytes (Asegurar que es un APK real y no una página de error del proxy)
+                try (java.io.FileInputStream fis = new java.io.FileInputStream(out)) {
+                    byte[] header = new byte[4];
+                    if (fis.read(header) != 4 || header[0] != 0x50 || header[1] != 0x4B || header[2] != 0x03 || header[3] != 0x04) {
+                        out.delete();
+                        ui.post(() -> cb.onError("El archivo está corrupto (bloqueado por la red). Intenta de nuevo o descárgalo desde el navegador."));
+                        return;
+                    }
+                } catch (Exception e) {
+                    out.delete();
+                    ui.post(() -> cb.onError("Error al verificar el archivo descargado."));
                     return;
                 }
 
