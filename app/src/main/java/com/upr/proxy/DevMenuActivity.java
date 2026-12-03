@@ -80,6 +80,13 @@ public class DevMenuActivity extends AppCompatActivity {
         txtDevVpnState = findViewById(R.id.txtDevVpnState);
         txtDevConns = findViewById(R.id.txtDevConns);
         txtDevBytes = findViewById(R.id.txtDevBytes);
+        
+        android.widget.EditText etServer = findViewById(R.id.etDevServer);
+        android.widget.EditText etPort = findViewById(R.id.etDevPort);
+        android.content.SharedPreferences prefs = SecurePrefs.get(this);
+        etServer.setText(prefs.getString("server", "proxy.upr.edu.cu"));
+        etPort.setText(prefs.getString("port", "8080"));
+
         txtDevVersion = findViewById(R.id.txtDevVersion);
         txtDevDevice = findViewById(R.id.txtDevDevice);
 
@@ -134,6 +141,20 @@ public class DevMenuActivity extends AppCompatActivity {
         });
 
         // SALIR
+        
+        findViewById(R.id.btnSaveNetwork).setOnClickListener(v -> {
+            android.widget.EditText editServer = findViewById(R.id.etDevServer);
+            android.widget.EditText editPort = findViewById(R.id.etDevPort);
+            String server = editServer.getText().toString().trim();
+            String port = editPort.getText().toString().trim();
+            if (server.isEmpty() || port.isEmpty()) {
+                quickToast("No pueden estar vacíos");
+                return;
+            }
+            SecurePrefs.get(this).edit().putString("server", server).putString("port", port).apply();
+            quickToast("Guardado correctamente");
+        });
+
         findViewById(R.id.btnExitDev).setOnClickListener(v -> {
             L.i("DevMenu", "→ Salir modo dev");
             confirmarSalida();
