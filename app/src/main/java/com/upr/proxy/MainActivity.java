@@ -274,6 +274,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        isConnected = ProxyStatus.vpnRunning.get();
+        actualizarBotonYEstado();
+        super.onResume();
         IntentFilter f = new IntentFilter(ProxyVpnService.ACTION_STATE_CHANGED);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(stateReceiver, f, Context.RECEIVER_NOT_EXPORTED);

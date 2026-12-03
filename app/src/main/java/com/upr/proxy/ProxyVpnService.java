@@ -279,25 +279,10 @@ builder.addDnsServer(InetAddress.getByName(dns));
                 + "  ↓ " + ProxyStatus.formatSpeedDown()
                 + "  •  " + ProxyStatus.activeConnections.get() + " conexiones";
 
-        String bigText =
-                "Servidor: " + proxyServer + ":" + proxyPort
-                + "\n\n"
-                + "↑  Subida: " + ProxyStatus.formatSpeedUp()
-                + "\n"
-                + "↓  Bajada: " + ProxyStatus.formatSpeedDown()
-                + "\n\n"
-                + "Conexiones: " + ProxyStatus.activeConnections.get()
-                + "\n"
-                + "Datos totales: " + ProxyStatus.formatBytes(
-                        ProxyStatus.bytesSent.get() + ProxyStatus.bytesReceived.get())
-                + "\n"
-                + "Tiempo: " + ProxyStatus.formatUptime(ProxyStatus.startedAt);
-
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle(title)
                 .setContentText(sub)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(bigText))
-                .setSmallIcon(R.drawable.ic_notification)
+                .setSmallIcon(R.mipmap.ic_launcher)
                 .setColor(0xFF107530)
                 .setContentIntent(pi)
                 .addAction(0, "Desconectar", piDisc)
