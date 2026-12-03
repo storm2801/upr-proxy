@@ -12,6 +12,7 @@ import android.net.Network;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.Handler;
+import android.os.PowerManager;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 
@@ -41,6 +42,9 @@ public class ProxyVpnService extends VpnService {
     private volatile boolean stopping = false;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Runnable notifUpdater;
+    private PowerManager.WakeLock wakeLock;
+    private ConnectivityManager.NetworkCallback networkCallback;
+    private ConnectivityManager cm;
 
     /** IPs que NO deben pasar por el túnel VPN (evita loops con el proxy local). */
     private static final String[] EXCLUDED_ROUTES = {
@@ -68,8 +72,12 @@ public class ProxyVpnService extends VpnService {
             if (pw != null) proxyPassword = pw;
         }
 
+        if (vpnInterface != null && !stopping) {
+            L.i(TAG, "Servicio ya en ejecución, ignorando start repetido.");
+            return START_STICKY;
+        }
+
         createNotificationChannel();
-        // Aumentar prioridad para Samsung/Android 12+
         Notification notif = buildNotification();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notif, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -124,6 +132,36 @@ builder.addDnsServer(InetAddress.getByName(dns));
 
             try { builder.addDisallowedApplication(getPackageName()); } catch (Exception ignored) {}
 
+            if (wakeLock == null) {
+                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "UPRProxy::VpnWakeLock");
+            }
+            if (!wakeLock.isHeld()) wakeLock.acquire();
+
+            if (cm == null) cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (networkCallback == null && cm != null) {
+                networkCallback = new ConnectivityManager.NetworkCallback() {
+                    @Override public void onAvailable(Network network) { L.i(TAG, "Red disponible de nuevo."); }
+                    @Override public void onLost(Network network) { L.w(TAG, "Red perdida. Esperando reconexión..."); }
+                };
+                cm.registerDefaultNetworkCallback(networkCallback);
+            }
+
+            if (wakeLock == null) {
+                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "UPRProxy::VpnWakeLock");
+            }
+            if (!wakeLock.isHeld()) wakeLock.acquire();
+
+            if (cm == null) cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (networkCallback == null && cm != null) {
+                networkCallback = new ConnectivityManager.NetworkCallback() {
+                    @Override public void onAvailable(Network network) { L.i(TAG, "Red disponible de nuevo."); }
+                    @Override public void onLost(Network network) { L.w(TAG, "Red perdida. Esperando reconexión..."); }
+                };
+                cm.registerDefaultNetworkCallback(networkCallback);
+            }
+
             vpnInterface = builder.establish();
 
             if (vpnInterface == null) {
@@ -163,7 +201,7 @@ builder.addDnsServer(InetAddress.getByName(dns));
                             (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
                     if (nm != null) nm.notify(NOTIFICATION_ID, buildNotification());
                 } catch (Exception ignored) {}
-                ui.postDelayed(this, 2000);
+                ui.postDelayed(this, 5000);
             }
         };
         ui.postDelayed(notifUpdater, 2000);
@@ -181,6 +219,18 @@ builder.addDnsServer(InetAddress.getByName(dns));
         L.i(TAG, "Iniciando detención ordenada…");
         ProxyStatus.vpnRunning.set(false);
         broadcastState();
+
+        if (wakeLock != null && wakeLock.isHeld()) { wakeLock.release(); wakeLock = null; }
+        if (cm != null && networkCallback != null) {
+            try { cm.unregisterNetworkCallback(networkCallback); } catch (Exception ignored) {}
+            networkCallback = null;
+        }
+
+        if (wakeLock != null && wakeLock.isHeld()) { wakeLock.release(); wakeLock = null; }
+        if (cm != null && networkCallback != null) {
+            try { cm.unregisterNetworkCallback(networkCallback); } catch (Exception ignored) {}
+            networkCallback = null;
+        }
 
         if (vpnInterface != null) {
             try { vpnInterface.close(); } catch (IOException ignored) {}
@@ -253,6 +303,8 @@ builder.addDnsServer(InetAddress.getByName(dns));
                 .addAction(0, "Desconectar", piDisc)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
+                .setSilent(true)
+                .setSilent(true)
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .build();
