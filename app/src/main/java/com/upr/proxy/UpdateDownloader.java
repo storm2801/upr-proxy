@@ -1,6 +1,9 @@
 package com.upr.proxy;
 
 import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -9,6 +12,9 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.MessageDigest;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -92,6 +98,13 @@ public class UpdateDownloader {
                     ui.post(() -> cb.onError("Error al verificar el archivo descargado."));
                     return;
                 }
+                // VERIFICACIÓN 3: Firma (misma huella digital que la app instalada)
+                if (!firmaCoincide(ctx, out)) {
+                    out.delete();
+                    ui.post(() -> cb.onError(
+                            "El APK descargado no está firmado con la clave oficial de UPR Proxy."));
+                    return;
+                }
 
                 final File fOut = out;
                 ui.post(() -> cb.onComplete(fOut));
@@ -103,5 +116,48 @@ public class UpdateDownloader {
                 if (conn != null) conn.disconnect();
             }
         });
+    }
+
+    /**
+     * Compara la huella SHA-256 de la firma del APK descargado con la de la
+     * app instalada. Android exige la misma firma para poder actualizar, así
+     * que comprobarlo antes evita instalar APKs de otra clave o manipulados.
+     */
+    private static boolean firmaCoincide(Context ctx, File apk) {
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            PackageInfo propia = pm.getPackageInfo(ctx.getPackageName(),
+                    PackageManager.GET_SIGNATURES);
+            PackageInfo descargada = pm.getPackageArchiveInfo(apk.getAbsolutePath(),
+                    PackageManager.GET_SIGNATURES);
+            if (propia == null || descargada == null
+                    || propia.signatures == null || descargada.signatures == null
+                    || propia.signatures.length == 0 || descargada.signatures.length == 0) {
+                return false;
+            }
+            Set<String> oficiales = new HashSet<>();
+            for (Signature s : propia.signatures) {
+                oficiales.add(huella(s));
+            }
+            for (Signature s : descargada.signatures) {
+                if (!oficiales.contains(huella(s))) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            L.w(TAG, "No se pudo verificar la firma del APK: " + e.getMessage());
+            return false;
+        }
+    }
+
+    private static String huella(Signature s) throws Exception {
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        byte[] hash = md.digest(s.toByteArray());
+        StringBuilder sb = new StringBuilder(hash.length * 2);
+        for (byte b : hash) {
+            sb.append(String.format("%02x", b));
+        }
+        return sb.toString();
     }
 }

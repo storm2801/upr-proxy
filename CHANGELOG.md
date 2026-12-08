@@ -5,7 +5,10 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-08
+
+### Añadido
+- **Verificación de firma en actualizaciones**: antes de instalar un APK descargado se compara su huella SHA-256 con la de la app instalada, garantizando que solo se aceptan compilaciones firmadas con la clave oficial de UPR Proxy.
 
 ### Cambiado
 - **Rediseño visual**: nueva cabecera con degradado verde, tarjetas más limpias, métricas de estado en mosaico y accesos rápidos con iconos (pantalla principal, onboarding, logs y login UPR).
