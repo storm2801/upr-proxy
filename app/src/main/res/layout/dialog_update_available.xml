@@ -44,7 +44,7 @@
             android:id="@+id/tvSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="UPR Proxy tiene una nueva versión lista"
+            android:text="Descarga segura: se verifica la firma oficial antes de instalar"
             android:textSize="12sp"
             android:textColor="#D9FFFFFF"
             android:layout_marginTop="4dp"

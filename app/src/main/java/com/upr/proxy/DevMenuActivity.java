@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -84,6 +85,35 @@ public class DevMenuActivity extends AppCompatActivity {
         txtDevDevice = findViewById(R.id.txtDevDevice);
 
         findViewById(R.id.btnBackDev).setOnClickListener(v -> finish());
+
+        // SERVIDOR PROXY (configurable solo desde el modo desarrollador)
+        EditText editDevServer = findViewById(R.id.editDevServer);
+        EditText editDevPort = findViewById(R.id.editDevPort);
+        SharedPreferences devPrefs = SecurePrefs.get(this);
+        editDevServer.setText(devPrefs.getString("server", "proxy.upr.edu.cu"));
+        editDevPort.setText(devPrefs.getString("port", "8080"));
+
+        findViewById(R.id.btnSaveProxy).setOnClickListener(v -> {
+            String host = editDevServer.getText().toString().trim();
+            String portStr = editDevPort.getText().toString().trim();
+            int port;
+            try {
+                port = Integer.parseInt(portStr);
+            } catch (Exception e) {
+                Toast.makeText(this, "Puerto inválido", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (host.isEmpty() || port < 1 || port > 65535) {
+                Toast.makeText(this, "Servidor o puerto inválido", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            devPrefs.edit()
+                    .putString("server", host)
+                    .putString("port", String.valueOf(port))
+                    .apply();
+            quickToast("Servidor guardado");
+            L.i("DevMenu", "Servidor actualizado: " + host + ":" + port);
+        });
 
         // ACTUALIZACIÓN
         findViewById(R.id.btnCheckUpdates).setOnClickListener(v -> {

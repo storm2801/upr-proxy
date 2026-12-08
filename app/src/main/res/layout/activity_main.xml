@@ -356,31 +356,13 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnOpenIntranet"
                     style="@style/Widget.UPR.Button.Outlined"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="46dp"
-                    android:layout_marginEnd="5dp"
-                    android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:text="@string/open_intranet"
                     android:textSize="12sp"
                     app:icon="@drawable/ic_globe"
-                    app:iconGravity="textStart"
-                    app:iconPadding="6dp"
-                    app:iconSize="17dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnWifiSettings"
-                    style="@style/Widget.UPR.Button.Outlined"
-                    android:layout_width="0dp"
-                    android:layout_height="46dp"
-                    android:layout_marginStart="5dp"
-                    android:layout_weight="1"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:text="@string/wifi_settings"
-                    android:textSize="12sp"
-                    app:icon="@drawable/ic_wifi"
                     app:iconGravity="textStart"
                     app:iconPadding="6dp"
                     app:iconSize="17dp" />
@@ -447,75 +429,6 @@
                                 android:textColor="@color/gray_text"
                                 android:textSize="11sp" />
                         </LinearLayout>
-                    </LinearLayout>
-
-                    <!-- Servidor + puerto -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="5dp"
-                            android:layout_weight="2"
-                            android:hint="@string/server_label"
-                            app:boxBackgroundColor="@color/white"
-                            app:boxCornerRadiusBottomEnd="12dp"
-                            app:boxCornerRadiusBottomStart="12dp"
-                            app:boxCornerRadiusTopEnd="12dp"
-                            app:boxCornerRadiusTopStart="12dp"
-                            app:boxStrokeColor="@color/input_box_stroke"
-                            app:boxStrokeWidth="1.5dp"
-                            app:boxStrokeWidthFocused="2dp"
-                            app:expandedHintEnabled="false"
-                            app:hintTextColor="@color/input_hint_color">
-
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/editServer"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:hint="@string/server_hint"
-                                android:importantForAutofill="no"
-                                android:inputType="textUri"
-                                android:saveEnabled="false"
-                                android:textColor="@color/text_strong"
-                                android:textColorHint="@color/upr_green_light"
-                                android:textSize="14sp" />
-                        </com.google.android.material.textfield.TextInputLayout>
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="5dp"
-                            android:layout_weight="1"
-                            android:hint="@string/port_label"
-                            app:boxBackgroundColor="@color/white"
-                            app:boxCornerRadiusBottomEnd="12dp"
-                            app:boxCornerRadiusBottomStart="12dp"
-                            app:boxCornerRadiusTopEnd="12dp"
-                            app:boxCornerRadiusTopStart="12dp"
-                            app:boxStrokeColor="@color/input_box_stroke"
-                            app:boxStrokeWidth="1.5dp"
-                            app:boxStrokeWidthFocused="2dp"
-                            app:expandedHintEnabled="false"
-                            app:hintTextColor="@color/input_hint_color">
-
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/editPort"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:hint="@string/port_hint"
-                                android:importantForAutofill="no"
-                                android:inputType="number"
-                                android:saveEnabled="false"
-                                android:textColor="@color/text_strong"
-                                android:textColorHint="@color/upr_green_light"
-                                android:textSize="14sp" />
-                        </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 
                     <!-- Usuario -->

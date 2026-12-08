@@ -5,6 +5,16 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.3.1] - 2026-12-08
+
+### Cambiado
+- **Onboarding**: el texto «Solo 4 datos» pasa a «Solo 2 datos», ya que solo se piden usuario y contraseña.
+- **Pantalla principal**: eliminado el botón «Configurar WiFi»; «Abrir intranet UPR» queda centrado y a todo el ancho.
+- **Servidor y puerto**: ocultos de la pantalla principal; ahora solo se configuran desde el menú de desarrollador (nueva sección «Servidor proxy»).
+
+### Añadido
+- **Aviso de actualización**: al abrir la app se comprueba si hay una versión nueva y se muestra un aviso con el botón «Actualizar ahora», que descarga e instala automáticamente tras verificar que el APK está firmado con la clave oficial.
+
 ## [1.3.0] - 2026-12-08
 
 ### Añadido

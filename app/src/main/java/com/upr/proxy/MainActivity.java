@@ -39,7 +39,9 @@ public class MainActivity extends AppCompatActivity {
     private static final long TAP_TIMEOUT_MS = 5000;
     private static final long UI_REFRESH_MS = 1000;
 
-    private EditText editServer, editPort, editUser, editPassword;
+    private EditText editUser, editPassword;
+    private String serverHost = "proxy.upr.edu.cu";
+    private String serverPort = "8080";
     private Button btnToggle, btnTest;
     private android.widget.ProgressBar spinnerToggle;
     private com.upr.proxy.SparklineView sparkline;
@@ -113,8 +115,6 @@ public class MainActivity extends AppCompatActivity {
         // FLAG_SECURE eliminado: se permiten capturas de pantalla
         setContentView(R.layout.activity_main);
 
-        editServer = findViewById(R.id.editServer);
-        editPort = findViewById(R.id.editPort);
         editUser = findViewById(R.id.editUser);
         editPassword = findViewById(R.id.editPassword);
         btnToggle = findViewById(R.id.btnToggle);
@@ -154,15 +154,6 @@ public class MainActivity extends AppCompatActivity {
             Intent i = new Intent(Intent.ACTION_VIEW);
             i.setData(Uri.parse(url));
             startActivity(i);
-        });
-
-        // Abrir ajustes de WiFi para configurar proxy
-        findViewById(R.id.btnWifiSettings).setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS));
-            } catch (Exception e) {
-                Toast.makeText(this, "No se pudo abrir ajustes WiFi", Toast.LENGTH_SHORT).show();
-            }
         });
 
         syncWithService();
@@ -274,6 +265,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Recargar servidor/puerto por si se cambiaron en el menú de desarrollador.
+        cargarServidor();
         isConnected = ProxyStatus.vpnRunning.get();
         actualizarBotonYEstado();
         IntentFilter f = new IntentFilter(ProxyVpnService.ACTION_STATE_CHANGED);
@@ -342,13 +335,14 @@ public class MainActivity extends AppCompatActivity {
         }
         savePrefs();
 
-        String host = editServer.getText().toString().trim();
-        String portStr = editPort.getText().toString().trim();
+        String host = serverHost;
+        String portStr = serverPort;
         String user = editUser.getText().toString().trim();
         String pass = editPassword.getText().toString();
 
         if (host.isEmpty() || portStr.isEmpty()) {
-            Toast.makeText(this, "Rellena servidor y puerto", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Servidor no configurado. Activa el modo desarrollador.",
+                    Toast.LENGTH_SHORT).show();
             return;
         }
         int port;
@@ -406,8 +400,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void startVpnService() {
         Intent intent = new Intent(this, ProxyVpnService.class);
-        intent.putExtra("server", editServer.getText().toString().trim());
-        intent.putExtra("port", editPort.getText().toString().trim());
+        intent.putExtra("server", serverHost);
+        intent.putExtra("port", serverPort);
         intent.putExtra("user", editUser.getText().toString().trim());
         intent.putExtra("password", editPassword.getText().toString());
         ContextCompat.startForegroundService(this, intent);
@@ -521,13 +515,13 @@ public class MainActivity extends AppCompatActivity {
 
     private void probarConexion() {
         savePrefs();
-        String host = editServer.getText().toString().trim();
-        String portStr = editPort.getText().toString().trim();
+        String host = serverHost;
+        String portStr = serverPort;
         String user = editUser.getText().toString().trim();
         String pass = editPassword.getText().toString();
 
         if (host.isEmpty() || portStr.isEmpty()) {
-            Toast.makeText(this, "Rellena servidor y puerto primero",
+            Toast.makeText(this, "Servidor no configurado. Activa el modo desarrollador.",
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -624,16 +618,19 @@ public class MainActivity extends AppCompatActivity {
     // ---------- Prefs ----------
 
     private void loadPrefs() {
-        editServer.setText(prefs.getString("server", "proxy.upr.edu.cu"));
-        editPort.setText(prefs.getString("port", "8080"));
+        cargarServidor();
         editUser.setText(prefs.getString("user", ""));
         editPassword.setText(prefs.getString("password", ""));
     }
 
+    /** El servidor y el puerto solo se configuran desde el menú de desarrollador. */
+    private void cargarServidor() {
+        serverHost = prefs.getString("server", "proxy.upr.edu.cu");
+        serverPort = prefs.getString("port", "8080");
+    }
+
     private void savePrefs() {
         prefs.edit()
-                .putString("server", editServer.getText().toString().trim())
-                .putString("port", editPort.getText().toString().trim())
                 .putString("user", editUser.getText().toString().trim())
                 .putString("password", editPassword.getText().toString())
                 .apply();

@@ -1,8 +1,8 @@
 {
-  "versionCode": 57,
-  "versionName": "1.3",
-  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v1.3/UPRProxy-1.3.apk",
-  "changelog": "v1.3: Interfaz renovada, actualizaciones verificadas con la firma oficial y correcciones internas.",
+  "versionCode": 58,
+  "versionName": "1.3.1",
+  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v1.3.1/UPRProxy-1.3.1.apk",
+  "changelog": "v1.3.1: Servidor y puerto solo en modo desarrollador, botón de intranet centrado y aviso de actualización verificado con la firma oficial.",
   "mandatory": false,
   "publishedAt": "2026-12-08"
 }
