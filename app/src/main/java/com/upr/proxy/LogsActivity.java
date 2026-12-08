@@ -60,6 +60,7 @@ public class LogsActivity extends AppCompatActivity {
 
         LogBuffer.register(listener);
 
+        findViewById(R.id.btnBackLogs).setOnClickListener(v -> finish());
         findViewById(R.id.btnCopy).setOnClickListener(v -> copiarTodo());
 
         findViewById(R.id.btnClear).setOnClickListener(v -> {

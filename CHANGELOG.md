@@ -5,6 +5,19 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Cambiado
+- **Rediseño visual**: nueva cabecera con degradado verde, tarjetas más limpias, métricas de estado en mosaico y accesos rápidos con iconos (pantalla principal, onboarding, logs y login UPR).
+- Se mantiene la paleta corporativa verde de la UPR en todos los elementos.
+
+### Corregido
+- **`ProxyVpnService`**: eliminados bloques duplicados de DNS, `WakeLock` y monitor de red; el DNS interno `10.0.0.1` ya solo se registra una vez.
+- **`MainActivity`**: doble llamada a `super.onResume()` y refresco de UI que podía quedar duplicado tras volver a la app.
+- **Notificación**: se usa el icono de notificación correcto en lugar del icono de lanzador.
+- **Login UPR**: escapado seguro de saltos de línea y separadores Unicode en las credenciales inyectadas por JavaScript.
+- **Tile de ajustes rápidos**: el estado se revalida después de conectar/desconectar.
+
 ## [1.1.0] - 2026-12-01
 
 ### Añadido

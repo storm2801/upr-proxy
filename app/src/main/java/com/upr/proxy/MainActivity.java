@@ -276,7 +276,6 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         isConnected = ProxyStatus.vpnRunning.get();
         actualizarBotonYEstado();
-        super.onResume();
         IntentFilter f = new IntentFilter(ProxyVpnService.ACTION_STATE_CHANGED);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(stateReceiver, f, Context.RECEIVER_NOT_EXPORTED);
@@ -285,6 +284,7 @@ public class MainActivity extends AppCompatActivity {
         }
         mostrarVersion();
         syncWithService();
+        ui.removeCallbacks(refreshRunnable);
         ui.post(refreshRunnable);
 
 
@@ -322,6 +322,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        ui.removeCallbacks(refreshRunnable);
         if (netCallback != null) {
             try {
                 ConnectivityManager cm = (ConnectivityManager)
@@ -355,6 +356,12 @@ public class MainActivity extends AppCompatActivity {
         catch (Exception e) {
             Toast.makeText(this, "Puerto inválido", Toast.LENGTH_SHORT).show();
             return;
+        }
+
+        if (wifiTieneProxyConfigurado()) {
+            Toast.makeText(this,
+                    "Aviso: el WiFi tiene un proxy manual. Ponlo en «Ninguno» para evitar conflictos.",
+                    Toast.LENGTH_LONG).show();
         }
 
         btnToggle.setEnabled(false);
@@ -536,7 +543,7 @@ public class MainActivity extends AppCompatActivity {
 
         TestConnection.run(host, port, user, pass, (ok, msg) -> {
             btnTest.setEnabled(true);
-            btnTest.setText("Probar conexión al proxy");
+            btnTest.setText(R.string.test_connection);
             Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show();
         });
     }

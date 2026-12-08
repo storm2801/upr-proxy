@@ -40,14 +40,16 @@ public class OnboardingActivity extends AppCompatActivity {
     }
 
     private void mostrarSlide(int index) {
+        if (index == current) return;
         View oldV = getSlide(current);
         View newV = getSlide(index);
+        float offset = 60f * getResources().getDisplayMetrics().density;
         newV.setVisibility(View.VISIBLE);
         newV.setAlpha(0f);
-        newV.setTranslationX(80f);
+        newV.setTranslationX(offset);
         newV.animate().alpha(1f).translationX(0f).setDuration(280)
                 .setInterpolator(new AccelerateDecelerateInterpolator()).start();
-        oldV.animate().alpha(0f).translationX(-80f).setDuration(220)
+        oldV.animate().alpha(0f).translationX(-offset).setDuration(220)
                 .withEndAction(() -> {
                     oldV.setVisibility(View.GONE);
                     oldV.setAlpha(1f);

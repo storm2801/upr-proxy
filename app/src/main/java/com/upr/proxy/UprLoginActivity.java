@@ -60,6 +60,7 @@ public class UprLoginActivity extends AppCompatActivity {
         txtStatus = findViewById(R.id.txtLoginStatus);
 
         findViewById(R.id.btnCloseLogin).setOnClickListener(v -> finish());
+        findViewById(R.id.btnBackLogin).setOnClickListener(v -> finish());
 
         if (user.isEmpty() || pass.isEmpty()) {
             txtStatus.setText("⚠️ Faltan credenciales");
@@ -162,8 +163,13 @@ public class UprLoginActivity extends AppCompatActivity {
     }
 
     private static String jsEscape(String s) {
-        if (s == null) return "\'\'";
-        return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'";
+        if (s == null) return "''";
+        return "'" + s.replace("\\", "\\\\")
+                .replace("'", "\\'")
+                .replace("\r", "\\r")
+                .replace("\n", "\\n")
+                .replace("\u2028", "\\u2028")
+                .replace("\u2029", "\\u2029") + "'";
     }
 
     @Override

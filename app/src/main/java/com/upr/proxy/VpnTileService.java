@@ -3,6 +3,8 @@ package com.upr.proxy;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
@@ -16,6 +18,8 @@ import androidx.core.content.ContextCompat;
  */
 @RequiresApi(api = Build.VERSION_CODES.N)
 public class VpnTileService extends TileService {
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override
     public void onStartListening() {
@@ -50,8 +54,10 @@ public class VpnTileService extends TileService {
             ContextCompat.startForegroundService(this, start);
         }
 
-        // Actualizar el icono inmediatamente
+        // Actualizar el icono inmediatamente y revalidar cuando el servicio
+        // haya cambiado realmente de estado.
         updateTile();
+        ui.postDelayed(this::updateTile, 1200);
     }
 
     private void updateTile() {

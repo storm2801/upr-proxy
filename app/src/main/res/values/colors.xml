@@ -7,6 +7,14 @@
     <color name="upr_green_soft">#4F8D64</color>
     <color name="upr_green_bg">#D9E5DE</color>
 
+    <!-- Tonos derivados para el rediseño (misma paleta verde) -->
+    <color name="upr_green_bright">#16843A</color>
+    <color name="upr_green_deep">#0A5A25</color>
+    <color name="upr_green_mist">#EAF4EE</color>
+    <color name="upr_green_border">#CFE3D6</color>
+    <color name="text_strong">#17251B</color>
+    <color name="gray_border">#DDE8E0</color>
+
     <color name="olive">#107530</color>
     <color name="olive_dark">#105F2B</color>
     <color name="white">#FFFFFF</color>

@@ -83,6 +83,8 @@ public class DevMenuActivity extends AppCompatActivity {
         txtDevVersion = findViewById(R.id.txtDevVersion);
         txtDevDevice = findViewById(R.id.txtDevDevice);
 
+        findViewById(R.id.btnBackDev).setOnClickListener(v -> finish());
+
         // ACTUALIZACIÓN
         findViewById(R.id.btnCheckUpdates).setOnClickListener(v -> {
             L.i("DevMenu", "→ Buscar actualizaciones");

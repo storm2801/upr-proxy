@@ -117,13 +117,18 @@ public class ProxyVpnService extends VpnService {
             // Con addRoute("0.0.0.0", 0) el móvil solo usa los DNS que declara
             // el Builder; sin ellos las consultas DNS se pierden y los dominios
             // no se resuelven → timeout al conectar.
-            // Se usan los DNS reales de la UPR (no el mapdns ficticio 198.18.0.2,
+            // Se usa el mapdns interno de hev (10.0.0.1) para las Fake-IP y,
+            // además, los DNS reales de la UPR (no el mapdns ficticio 198.18.0.2,
             // que no resolvía nada y causaba fallos de conexión).
+            try {
+                builder.addDnsServer(InetAddress.getByName("10.0.0.1"));
+                L.i(TAG, "DNS fake-IP interno (mapdns): 10.0.0.1");
+            } catch (Exception e) {
+                L.w(TAG, "No se pudo añadir el DNS interno: " + e.getMessage());
+            }
             for (String dns : new String[]{"10.2.144.1", "10.2.1.8"}) {  // DNS de la UPR (modo uni)
                 try {
-                                        // Fake-IP DNS interno de hev (mapdns en 10.0.0.1:53)
-                    builder.addDnsServer(InetAddress.getByName("10.0.0.1"));
-builder.addDnsServer(InetAddress.getByName(dns));
+                    builder.addDnsServer(InetAddress.getByName(dns));
                     L.i(TAG, "DNS del túnel: " + dns);
                 } catch (Exception e) {
                     L.w(TAG, "No se pudo añadir DNS " + dns + ": " + e.getMessage());
@@ -131,21 +136,6 @@ builder.addDnsServer(InetAddress.getByName(dns));
             }
 
             try { builder.addDisallowedApplication(getPackageName()); } catch (Exception ignored) {}
-
-            if (wakeLock == null) {
-                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "UPRProxy::VpnWakeLock");
-            }
-            if (!wakeLock.isHeld()) wakeLock.acquire();
-
-            if (cm == null) cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-            if (networkCallback == null && cm != null) {
-                networkCallback = new ConnectivityManager.NetworkCallback() {
-                    @Override public void onAvailable(Network network) { L.i(TAG, "Red disponible de nuevo."); }
-                    @Override public void onLost(Network network) { L.w(TAG, "Red perdida. Esperando reconexión..."); }
-                };
-                cm.registerDefaultNetworkCallback(networkCallback);
-            }
 
             if (wakeLock == null) {
                 PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
@@ -226,12 +216,6 @@ builder.addDnsServer(InetAddress.getByName(dns));
             networkCallback = null;
         }
 
-        if (wakeLock != null && wakeLock.isHeld()) { wakeLock.release(); wakeLock = null; }
-        if (cm != null && networkCallback != null) {
-            try { cm.unregisterNetworkCallback(networkCallback); } catch (Exception ignored) {}
-            networkCallback = null;
-        }
-
         if (vpnInterface != null) {
             try { vpnInterface.close(); } catch (IOException ignored) {}
             vpnInterface = null;
@@ -282,13 +266,12 @@ builder.addDnsServer(InetAddress.getByName(dns));
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle(title)
                 .setContentText(sub)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setColor(0xFF107530)
                 .setContentIntent(pi)
                 .addAction(0, "Desconectar", piDisc)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
-                .setSilent(true)
                 .setSilent(true)
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
