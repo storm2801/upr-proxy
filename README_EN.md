@@ -55,14 +55,14 @@ File manager → Downloads → tap the APK → Install.
 
 **5. Configure**
 
+Connect to the UPR WiFi and sign in to the intranet portal first. Then open the app and enter:
+
 | Field | Value |
 |---|---|
-| Server | `proxy.upr.edu.cu` |
-| Port | `8080` |
 | User | your UPR username |
-| Password | your proxy password |
+| Password | your UPR password |
 
-Tap **Connect** and accept the VPN permission.
+The server (`proxy.upr.edu.cu`) and port (`8080`) are preconfigured. Tap **Connect** and accept the VPN permission.
 
 ## How it works
 
@@ -90,4 +90,5 @@ cd upr-proxy
 
 MIT — see [LICENSE](LICENSE).
 
-**Author:** [@storm2801](https://github.com/storm2801)
+**Creator:** [@storm2801](https://github.com/storm2801)<br>
+**Co-creator:** Marcel Expósito del Collado

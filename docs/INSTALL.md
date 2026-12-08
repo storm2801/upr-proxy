@@ -36,16 +36,20 @@ Rutas alternativas:
 
 Gestor de archivos → Descargas → toca el APK → Instalar.
 
-### 5. Configura
+### 5. Conéctate a la WiFi de la UPR y abre la intranet
+
+Conéctate a la red WiFi de la universidad y abre el portal de la UPR (o pulsa **Abrir intranet UPR** dentro de la app). Inicia sesión con tu usuario y contraseña y espera a que el portal confirme la conexión.
+
+### 6. Configura tus datos en la app
 
 | Campo | Valor |
 |---|---|
-| Servidor | `proxy.upr.edu.cu` |
-| Puerto | `8080` |
 | Usuario | tu usuario UPR |
-| Contraseña | tu contraseña del proxy |
+| Contraseña | tu contraseña UPR |
 
-Pulsa **Conectar** y acepta el permiso de VPN.
+El servidor (`proxy.upr.edu.cu`) y el puerto (`8080`) ya vienen configurados; no aparecen en la pantalla principal.
+
+Pulsa **Conectar** y acepta el permiso de VPN. Cuando el estado cambie a **Conectado** ya puedes navegar.
 
 ## Problemas comunes
 
