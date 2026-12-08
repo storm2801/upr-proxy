@@ -133,8 +133,7 @@ El APK firmado se genera en `app/build/outputs/apk/release/`.
 
 ## Créditos
 
-- **Creador:** [@storm2801](https://github.com/storm2801)
-- **Co-creador:** **Marcel Expósito del Collado**
+- **Creadores:** [@storm2801](https://github.com/storm2801) y [@m4rc3lex](https://github.com/m4rc3lex)
 
 ## Licencia
 
