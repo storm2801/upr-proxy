@@ -5,6 +5,11 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.3.4] - 2026-12-09
+
+### Corregido
+- **Notificación**: ahora usa el nuevo logo de la estrella con ondas en la barra de estado y muestra el logo a color en la notificación expandida. Se ajustaron los tamaños por densidad para que se vea nítido.
+
 ## [1.3.3] - 2026-12-09
 
 ### Corregido

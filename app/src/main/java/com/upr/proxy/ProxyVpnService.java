@@ -6,6 +6,8 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
@@ -42,6 +44,7 @@ public class ProxyVpnService extends VpnService {
     private volatile boolean stopping = false;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Runnable notifUpdater;
+    private Bitmap notificationLargeIcon;
     private PowerManager.WakeLock wakeLock;
     private ConnectivityManager.NetworkCallback networkCallback;
     private ConnectivityManager cm;
@@ -267,7 +270,12 @@ public class ProxyVpnService extends VpnService {
                 + "  ↓ " + ProxyStatus.formatSpeedDown()
                 + "  •  " + ProxyStatus.activeConnections.get() + " conexiones";
 
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
+        if (notificationLargeIcon == null) {
+            notificationLargeIcon = BitmapFactory.decodeResource(
+                    getResources(), R.drawable.ic_notification_large);
+        }
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle(title)
                 .setContentText(sub)
                 .setSmallIcon(R.drawable.ic_notification)
@@ -278,8 +286,11 @@ public class ProxyVpnService extends VpnService {
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .build();
+                .setPriority(NotificationCompat.PRIORITY_LOW);
+        if (notificationLargeIcon != null) {
+            builder.setLargeIcon(notificationLargeIcon);
+        }
+        return builder.build();
     }
 
     private void createNotificationChannel() {
