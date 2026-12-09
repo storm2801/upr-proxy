@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -126,20 +127,17 @@ public class UpdateDownloader {
     private static boolean firmaCoincide(Context ctx, File apk) {
         try {
             PackageManager pm = ctx.getPackageManager();
-            PackageInfo propia = pm.getPackageInfo(ctx.getPackageName(),
-                    PackageManager.GET_SIGNATURES);
-            PackageInfo descargada = pm.getPackageArchiveInfo(apk.getAbsolutePath(),
-                    PackageManager.GET_SIGNATURES);
-            if (propia == null || descargada == null
-                    || propia.signatures == null || descargada.signatures == null
-                    || propia.signatures.length == 0 || descargada.signatures.length == 0) {
+            Signature[] propias = firmasDe(pm, ctx.getPackageName(), null);
+            Signature[] descargadas = firmasDe(pm, ctx.getPackageName(), apk.getAbsolutePath());
+            if (propias == null || descargadas == null
+                    || propias.length == 0 || descargadas.length == 0) {
                 return false;
             }
             Set<String> oficiales = new HashSet<>();
-            for (Signature s : propia.signatures) {
+            for (Signature s : propias) {
                 oficiales.add(huella(s));
             }
-            for (Signature s : descargada.signatures) {
+            for (Signature s : descargadas) {
                 if (!oficiales.contains(huella(s))) {
                     return false;
                 }
@@ -149,6 +147,24 @@ public class UpdateDownloader {
             L.w(TAG, "No se pudo verificar la firma del APK: " + e.getMessage());
             return false;
         }
+    }
+
+    private static Signature[] firmasDe(PackageManager pm, String pkg, String apkPath) throws Exception {
+        PackageInfo pi;
+        int flags;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            flags = PackageManager.GET_SIGNING_CERTIFICATES;
+        } else {
+            flags = PackageManager.GET_SIGNATURES;
+        }
+        pi = apkPath == null
+                ? pm.getPackageInfo(pkg, flags)
+                : pm.getPackageArchiveInfo(apkPath, flags);
+        if (pi == null) return null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            return pi.signingInfo != null ? pi.signingInfo.getApkContentsSigners() : null;
+        }
+        return pi.signatures;
     }
 
     private static String huella(Signature s) throws Exception {

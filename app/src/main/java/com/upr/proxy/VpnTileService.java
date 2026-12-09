@@ -38,6 +38,13 @@ public class VpnTileService extends TileService {
         super.onClick();
         boolean running = ProxyStatus.vpnRunning.get();
 
+        // Si hay una conexión/desconexión en curso, no encolamos otra orden.
+        if (ProxyStatus.desiredConnected.get() != running) {
+            L.i("VpnTile", "Toque ignorado: transición en curso");
+            updateTile();
+            return;
+        }
+
         if (running) {
             L.i("VpnTile", "Deteniendo VPN desde Tile");
             Intent stop = new Intent(this, ProxyVpnService.class);

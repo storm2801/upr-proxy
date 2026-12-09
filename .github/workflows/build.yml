@@ -49,6 +49,18 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > upr-proxy.jks
           ls -la upr-proxy.jks
 
+      - name: Restaurar keystore alternativo (opcional)
+        env:
+          KEYSTORE_ALT_BASE64: ${{ secrets.KEYSTORE_ALT_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_ALT_BASE64" ]; then
+            echo "$KEYSTORE_ALT_BASE64" | base64 -d > upr-proxy-alt.jks
+            echo "ALT_AVAILABLE=true" >> $GITHUB_ENV
+            echo "Keystore alternativo restaurado"
+          else
+            echo "Sin keystore alternativo; solo se generará el APK principal"
+          fi
+
       - name: Crear keystore.properties
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -79,6 +91,35 @@ jobs:
           APK=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
           cp "$APK" "UPRProxy-${VERSION}.apk"
           ls -lh "UPRProxy-${VERSION}.apk"
+
+      # Publicamos también un APK firmado con la otra clave histórica para que
+      # las instalaciones antiguas (que Android no deja actualizar con una
+      # firma distinta) puedan recibir la misma versión desde la app.
+      - name: Compilar APK release con clave alternativa
+        if: env.ALT_AVAILABLE == 'true'
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+          KEYSTORE_ALT_PASSWORD: ${{ secrets.KEYSTORE_ALT_PASSWORD }}
+          KEY_ALIAS_ALT: ${{ secrets.KEY_ALIAS_ALT }}
+          KEY_PASSWORD_ALT: ${{ secrets.KEY_PASSWORD_ALT }}
+        run: |
+          cat > keystore.properties <<EOP
+          storeFile=../upr-proxy-alt.jks
+          storePassword=$KEYSTORE_ALT_PASSWORD
+          keyAlias=$KEY_ALIAS_ALT
+          keyPassword=$KEY_PASSWORD_ALT
+          EOP
+          ./gradlew clean assembleRelease --no-daemon --stacktrace
+
+          VERSION=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle | head -1)
+          FP=$(keytool -list -v -keystore upr-proxy-alt.jks \
+                -storepass "$KEYSTORE_ALT_PASSWORD" -alias "$KEY_ALIAS_ALT" \
+                | grep -m1 'SHA256:' | sed 's/.*SHA256: //' \
+                | tr -d ':' | cut -c1-8 | tr '[:upper:]' '[:lower:]')
+          APK=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
+          cp "$APK" "UPRProxy-${VERSION}-key${FP}.apk"
+          ls -lh "UPRProxy-${VERSION}-key${FP}.apk"
 
       - name: Subir APK como artifact
         uses: actions/upload-artifact@v4

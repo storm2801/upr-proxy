@@ -52,6 +52,12 @@ public class MainActivity extends AppCompatActivity {
     private SharedPreferences prefs;
     private boolean isConnected = false;
 
+    /** Evita que varios toques seguidos lancen conexiones/desconexiones en paralelo. */
+    private boolean transitionInProgress = false;
+    private boolean transitionTargetConnected = false;
+    private Runnable transitionTimeout;
+    private static final long TRANSITION_TIMEOUT_MS = 20000;
+
     private int tapCount = 0;
     private long firstTapTime = 0;
 
@@ -103,8 +109,9 @@ public class MainActivity extends AppCompatActivity {
                 if (result.getResultCode() == RESULT_OK) {
                     startVpnService();
                 } else {
+                    ProxyStatus.desiredConnected.set(false);
+                    cancelTransition();
                     Toast.makeText(this, "Permiso VPN denegado", Toast.LENGTH_SHORT).show();
-                    actualizarBotonYEstado();
                 }
             });
 
@@ -268,6 +275,16 @@ public class MainActivity extends AppCompatActivity {
         // Recargar servidor/puerto por si se cambiaron en el menú de desarrollador.
         cargarServidor();
         isConnected = ProxyStatus.vpnRunning.get();
+        // Si el servicio quedó en medio de una conexión/desconexión, reflejarlo.
+        boolean deseado = ProxyStatus.desiredConnected.get();
+        if (deseado != isConnected) {
+            transitionInProgress = true;
+            transitionTargetConnected = deseado;
+            scheduleTransitionTimeout();
+        } else {
+            transitionInProgress = false;
+            cancelTransitionTimeout();
+        }
         actualizarBotonYEstado();
         IntentFilter f = new IntentFilter(ProxyVpnService.ACTION_STATE_CHANGED);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -316,6 +333,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         ui.removeCallbacks(refreshRunnable);
+        cancelTransitionTimeout();
         if (netCallback != null) {
             try {
                 ConnectivityManager cm = (ConnectivityManager)
@@ -329,10 +347,19 @@ public class MainActivity extends AppCompatActivity {
     // ---------- Conexión ----------
 
     private void toggleConnection() {
-        if (isConnected) {
+        // Un segundo toque mientras hay una operación en curso se ignora.
+        // Esto evita que se encolen varios START/STOP y que la UI y el
+        // servicio terminen con estados distintos.
+        if (transitionInProgress) {
+            L.i("MainActivity", "Toque ignorado: operación en curso");
+            return;
+        }
+        if (isConnected || ProxyStatus.vpnRunning.get()) {
             desconectar();
             return;
         }
+
+        beginTransition(true);
         savePrefs();
 
         String host = serverHost;
@@ -341,6 +368,7 @@ public class MainActivity extends AppCompatActivity {
         String pass = editPassword.getText().toString();
 
         if (host.isEmpty() || portStr.isEmpty()) {
+            cancelTransition();
             Toast.makeText(this, "Servidor no configurado. Activa el modo desarrollador.",
                     Toast.LENGTH_SHORT).show();
             return;
@@ -348,6 +376,7 @@ public class MainActivity extends AppCompatActivity {
         int port;
         try { port = Integer.parseInt(portStr); }
         catch (Exception e) {
+            cancelTransition();
             Toast.makeText(this, "Puerto inválido", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -358,7 +387,6 @@ public class MainActivity extends AppCompatActivity {
                     Toast.LENGTH_LONG).show();
         }
 
-        btnToggle.setEnabled(false);
         btnToggle.setText("Verificando proxy…");
         if (spinnerToggle != null) spinnerToggle.setVisibility(android.view.View.VISIBLE);
         btnToggle.animate().scaleX(0.97f).scaleY(0.97f).setDuration(120)
@@ -368,29 +396,24 @@ public class MainActivity extends AppCompatActivity {
         L.i("MainActivity", "Verificando proxy antes de conectar");
 
         TestConnection.run(host, port, user, pass, (ok, msg) -> {
-            btnToggle.setEnabled(true);
             if (spinnerToggle != null) spinnerToggle.setVisibility(android.view.View.GONE);
+            // Si la operación se canceló (permiso denegado, activity cerrada…)
+            // no continuamos con un callback viejo.
+            if (!transitionInProgress || !transitionTargetConnected) return;
+
             if (ok) {
-                Intent intent = VpnService.prepare(MainActivity.this);
-                if (intent != null) {
-                    vpnLauncher.launch(intent);
-                } else {
-                    startVpnService();
-                }
+                solicitarPermisoVpnYConectar();
             } else {
-                actualizarBotonYEstado();
+                cancelTransition();
                 L.w("MainActivity", "Chequeo falló: " + msg + " — ofreciendo conectar de todos modos");
                 new android.app.AlertDialog.Builder(MainActivity.this)
                         .setTitle("No se pudo verificar el proxy")
                         .setMessage(msg + "\n\n¿Quieres intentar conectar de todos modos?")
                         .setPositiveButton("Conectar de todos modos", (d, w) -> {
+                            if (transitionInProgress || ProxyStatus.vpnRunning.get()) return;
                             L.i("MainActivity", "Forzando conexión sin verificación previa");
-                            Intent intent = VpnService.prepare(MainActivity.this);
-                            if (intent != null) {
-                                vpnLauncher.launch(intent);
-                            } else {
-                                startVpnService();
-                            }
+                            beginTransition(true);
+                            solicitarPermisoVpnYConectar();
                         })
                         .setNegativeButton("Cancelar", null)
                         .show();
@@ -398,44 +421,135 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private void startVpnService() {
-        Intent intent = new Intent(this, ProxyVpnService.class);
-        intent.putExtra("server", serverHost);
-        intent.putExtra("port", serverPort);
-        intent.putExtra("user", editUser.getText().toString().trim());
-        intent.putExtra("password", editPassword.getText().toString());
-        ContextCompat.startForegroundService(this, intent);
+    private void solicitarPermisoVpnYConectar() {
+        Intent intent = VpnService.prepare(MainActivity.this);
+        if (intent != null) {
+            vpnLauncher.launch(intent);
+        } else {
+            startVpnService();
+        }
+    }
 
-        isConnected = true;
+    private void beginTransition(boolean targetConnected) {
+        transitionInProgress = true;
+        transitionTargetConnected = targetConnected;
+        ProxyStatus.desiredConnected.set(targetConnected);
         actualizarBotonYEstado();
-        L.i("MainActivity", "VPN iniciada");
+    }
+
+    /** La operación terminó (éxito o error): volver a habilitar el botón. */
+    private void cancelTransition() {
+        transitionInProgress = false;
+        cancelTransitionTimeout();
+        isConnected = ProxyStatus.vpnRunning.get();
+        ProxyStatus.desiredConnected.set(isConnected);
+        actualizarBotonYEstado();
+    }
+
+    /**
+     * Termina la transición únicamente cuando el estado real del servicio
+     * coincide con el estado que el usuario pidió. Nunca se fuerza el estado
+     * desde la UI: la única fuente de verdad es ProxyVpnService.
+     */
+    private void finishTransitionIfSettled() {
+        if (!transitionInProgress) return;
+        boolean actual = ProxyStatus.vpnRunning.get();
+        boolean deseado = ProxyStatus.desiredConnected.get();
+        // Terminamos cuando se alcanzó el objetivo o cuando el servicio ya
+        // declaró un estado final distinto (por ejemplo, fallo al conectar).
+        if (actual == transitionTargetConnected || deseado == actual) {
+            transitionInProgress = false;
+            cancelTransitionTimeout();
+            isConnected = actual;
+            actualizarBotonYEstado();
+        }
+    }
+
+    private void scheduleTransitionTimeout() {
+        cancelTransitionTimeout();
+        transitionTimeout = () -> {
+            transitionTimeout = null;
+            if (!transitionInProgress) return;
+            boolean actual = ProxyStatus.vpnRunning.get();
+            if (actual == transitionTargetConnected) {
+                finishTransitionIfSettled();
+                return;
+            }
+
+            L.w("MainActivity", "Transición sin confirmar en "
+                    + (TRANSITION_TIMEOUT_MS / 1000) + " s"
+                    + " (real=" + actual + ", objetivo=" + transitionTargetConnected + ")");
+
+            if (!transitionTargetConnected && actual) {
+                // El STOP no llegó a ejecutarse: intentamos cerrar el servicio
+                // sin mentirle a la UI. Si sigue activo, el botón seguirá
+                // mostrando «Desconectar» para poder reintentar.
+                try { stopService(new Intent(MainActivity.this, ProxyVpnService.class)); }
+                catch (Exception ignored) {}
+                transitionInProgress = false;
+                ProxyStatus.desiredConnected.set(actual);
+                isConnected = actual;
+                actualizarBotonYEstado();
+                Toast.makeText(MainActivity.this,
+                        "No se pudo desconectar. Pulsa de nuevo para reintentar.",
+                        Toast.LENGTH_LONG).show();
+            } else {
+                ProxyStatus.desiredConnected.set(actual);
+                transitionInProgress = false;
+                isConnected = actual;
+                actualizarBotonYEstado();
+                Toast.makeText(MainActivity.this,
+                        "La VPN no respondió. Revisa los logs o reintenta.",
+                        Toast.LENGTH_LONG).show();
+            }
+        };
+        ui.postDelayed(transitionTimeout, TRANSITION_TIMEOUT_MS);
+    }
+
+    private void cancelTransitionTimeout() {
+        if (transitionTimeout != null) {
+            ui.removeCallbacks(transitionTimeout);
+            transitionTimeout = null;
+        }
+    }
+
+    private void startVpnService() {
+        ProxyStatus.desiredConnected.set(true);
+        beginTransition(true);
+        try {
+            Intent intent = new Intent(this, ProxyVpnService.class);
+            intent.putExtra("server", serverHost);
+            intent.putExtra("port", serverPort);
+            intent.putExtra("user", editUser.getText().toString().trim());
+            intent.putExtra("password", editPassword.getText().toString());
+            ContextCompat.startForegroundService(this, intent);
+            scheduleTransitionTimeout();
+            L.i("MainActivity", "VPN solicitada");
+        } catch (Exception e) {
+            L.e("MainActivity", "No se pudo iniciar la VPN", e);
+            ProxyStatus.desiredConnected.set(false);
+            cancelTransition();
+            Toast.makeText(this, "No se pudo iniciar la VPN: " + e.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private void desconectar() {
         L.i("MainActivity", "Solicitando desconexión");
-        Intent i = new Intent(this, ProxyVpnService.class);
-        i.setAction(ProxyVpnService.ACTION_STOP);
-        startService(i);
-
-        isConnected = false;
-        actualizarBotonYEstado();
-
-        ui.postDelayed(() -> {
-            if (ProxyStatus.vpnRunning.get()) {
-                L.w("MainActivity", "STOP no funcionó, intentando stopService");
-                stopService(new Intent(MainActivity.this, ProxyVpnService.class));
-                ui.postDelayed(() -> {
-                    if (ProxyStatus.vpnRunning.get()) {
-                        L.e("MainActivity", "El servicio no se detiene");
-                        ProxyStatus.vpnRunning.set(false);
-                        actualizarBotonYEstado();
-                        Toast.makeText(MainActivity.this,
-                                "El servicio tardó en detenerse. Si sigue activo, reinicia el teléfono.",
-                                Toast.LENGTH_LONG).show();
-                    }
-                }, 3000);
-            }
-        }, 3000);
+        ProxyStatus.desiredConnected.set(false);
+        beginTransition(false);
+        try {
+            Intent i = new Intent(this, ProxyVpnService.class);
+            i.setAction(ProxyVpnService.ACTION_STOP);
+            startService(i);
+            scheduleTransitionTimeout();
+        } catch (Exception e) {
+            L.e("MainActivity", "No se pudo solicitar la desconexión", e);
+            ProxyStatus.desiredConnected.set(ProxyStatus.vpnRunning.get());
+            cancelTransition();
+            Toast.makeText(this, "No se pudo desconectar: " + e.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     // ---------- Estado en vivo ----------
@@ -446,14 +560,30 @@ public class MainActivity extends AppCompatActivity {
             isConnected = activo;
             actualizarBotonYEstado();
         }
+        finishTransitionIfSettled();
     }
 
     private void actualizarBotonYEstado() {
-        btnToggle.animate().scaleX(1.05f).scaleY(1.05f).setDuration(140)
-                .withEndAction(() -> btnToggle.animate().scaleX(1f).scaleY(1f)
-                        .setDuration(140).start())
-                .start();
+        if (!transitionInProgress) {
+            btnToggle.animate().scaleX(1.05f).scaleY(1.05f).setDuration(140)
+                    .withEndAction(() -> btnToggle.animate().scaleX(1f).scaleY(1f)
+                            .setDuration(140).start())
+                    .start();
+        }
 
+        if (transitionInProgress) {
+            btnToggle.setEnabled(false);
+            btnToggle.setText(transitionTargetConnected
+                    ? R.string.status_connecting : R.string.status_disconnecting);
+            btnToggle.setBackgroundTintList(getColorStateList(
+                    transitionTargetConnected ? R.color.olive : R.color.olive_dark));
+            txtStatusTitle.setText(transitionTargetConnected
+                    ? R.string.status_connecting : R.string.status_disconnecting);
+            statusDot.setBackground(dotDrawable(R.drawable.dot_orange));
+            return;
+        }
+
+        btnToggle.setEnabled(true);
         if (isConnected) {
             btnToggle.setText(R.string.disconnect);
             btnToggle.setBackgroundTintList(getColorStateList(R.color.olive_dark));
@@ -482,11 +612,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshStatus() {
+        syncWithService();
+        if (transitionInProgress) return;
         boolean activo = ProxyStatus.vpnRunning.get();
-        if (activo != isConnected) {
-            isConnected = activo;
-            actualizarBotonYEstado();
-        }
         if (!activo) return;
 
         txtStatusServer.setText(ProxyStatus.serverHost + ":" + ProxyStatus.serverPort);
@@ -554,7 +682,9 @@ public class MainActivity extends AppCompatActivity {
         netCallback = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network network) {
                 ui.post(() -> {
-                    if (isConnected && !ProxyStatus.vpnRunning.get()) {
+                    if (ProxyStatus.desiredConnected.get()
+                            && !ProxyStatus.vpnRunning.get()
+                            && !transitionInProgress) {
                         L.i("MainActivity", "Red disponible, reconectando VPN…");
                         startVpnService();
                     }

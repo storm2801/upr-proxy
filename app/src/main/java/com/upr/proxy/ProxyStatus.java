@@ -7,6 +7,8 @@ import java.util.concurrent.atomic.AtomicLong;
 public class ProxyStatus {
 
     public static final AtomicBoolean vpnRunning = new AtomicBoolean(false);
+    /** Estado que el usuario quiere: true = conectado, false = desconectado. */
+    public static final AtomicBoolean desiredConnected = new AtomicBoolean(false);
     public static volatile String serverHost = "";
     public static volatile int serverPort = 0;
     public static final AtomicInteger activeConnections = new AtomicInteger(0);

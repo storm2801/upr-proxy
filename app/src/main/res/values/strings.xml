@@ -11,6 +11,7 @@
     <string name="status_disconnected">Desconectado</string>
     <string name="status_connected">Conectado</string>
     <string name="status_connecting">Conectando…</string>
+    <string name="status_disconnecting">Desconectando…</string>
     <string name="save">Guardar</string>
     <string name="server_hint">proxy.upr.edu.cu</string>
     <string name="port_hint">8080</string>

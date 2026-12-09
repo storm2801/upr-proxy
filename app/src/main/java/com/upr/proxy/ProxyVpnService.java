@@ -74,6 +74,8 @@ public class ProxyVpnService extends VpnService {
 
         if (vpnInterface != null && !stopping) {
             L.i(TAG, "Servicio ya en ejecución, ignorando start repetido.");
+            ProxyStatus.desiredConnected.set(true);
+            broadcastState();
             return START_STICKY;
         }
 
@@ -168,6 +170,7 @@ public class ProxyVpnService extends VpnService {
             vpnThread.start();
 
             ProxyStatus.vpnRunning.set(true);
+            ProxyStatus.desiredConnected.set(true);
             ProxyStatus.serverHost = proxyServer;
             try { ProxyStatus.serverPort = Integer.parseInt(proxyPort); } catch (Exception ignored) {}
             ProxyStatus.startedAt = System.currentTimeMillis();
@@ -208,6 +211,7 @@ public class ProxyVpnService extends VpnService {
 
         L.i(TAG, "Iniciando detención ordenada…");
         ProxyStatus.vpnRunning.set(false);
+        ProxyStatus.desiredConnected.set(false);
         broadcastState();
 
         if (wakeLock != null && wakeLock.isHeld()) { wakeLock.release(); wakeLock = null; }

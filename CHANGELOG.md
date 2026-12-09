@@ -5,6 +5,16 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.3.2] - 2026-12-09
+
+### Añadido
+- **Nuevo icono e identidad visual**: la estrella con ondas de conexión sustituye al logo anterior en el lanzador, la cabecera, el onboarding, el menú de desarrollador y la pantalla de inicio. Fondo blanco para el icono y versión transparente dentro de la app.
+
+### Corregido
+- **Estado de conexión**: el botón, la notificación y el servicio VPN ya no pueden quedar desincronizados. Se ignoran los toques repetidos mientras hay una conexión o desconexión en curso y la interfaz solo refleja el estado real del servicio.
+- **Desconexión bloqueada**: se eliminó el mecanismo que forzaba «desconectado» en la interfaz cuando el servicio todavía seguía activo; ahora se reintenta cerrar el servicio sin falsear el estado.
+- **Actualizaciones**: el comprobador elige el APK firmado con la misma clave que la app instalada, permitiendo actualizar tanto desde versiones 1.3.x como desde versiones anteriores.
+
 ## [1.3.1] - 2026-12-08
 
 ### Cambiado

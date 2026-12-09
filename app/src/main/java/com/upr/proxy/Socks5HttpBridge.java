@@ -146,7 +146,6 @@ public class Socks5HttpBridge {
             acceptThread.interrupt();
         }
 
-        ProxyStatus.vpnRunning.set(false);
         ProxyStatus.activeConnections.set(0);
         L.i(TAG, "Puente SOCKS5→HTTP detenido");
     }

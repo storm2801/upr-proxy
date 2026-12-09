@@ -2,6 +2,9 @@ package com.upr.proxy;
 
 import android.content.Context;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -12,6 +15,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.MessageDigest;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -40,7 +44,8 @@ public class UpdateChecker {
                     return;
                 }
                 JSONObject obj = new JSONObject(json);
-                UpdateInfo info = parseRelease(obj);
+                String huellaInstalada = getInstalledFingerprint(ctx);
+                UpdateInfo info = parseRelease(obj, huellaInstalada);
                 if (info == null || info.versionName.isEmpty()) {
                     ui.post(() -> cb.onResult(false, null,
                             "No se encontró APK en el último release"));
@@ -50,7 +55,8 @@ public class UpdateChecker {
                         .getPackageInfo(ctx.getPackageName(), 0);
                 String currentName = pi.versionName;
                 L.i(TAG, "Versión instalada: " + currentName
-                        + " | Versión remota: " + info.versionName);
+                        + " | Versión remota: " + info.versionName
+                        + " | Firma: " + huellaInstalada);
                 boolean hasUpdate = compareSemver(info.versionName, currentName) > 0;
                 final UpdateInfo fInfo = info;
                 ui.post(() -> cb.onResult(hasUpdate, fInfo, null));
@@ -62,7 +68,7 @@ public class UpdateChecker {
         });
     }
 
-    private static UpdateInfo parseRelease(JSONObject obj) throws Exception {
+    private static UpdateInfo parseRelease(JSONObject obj, String installedFingerprint) throws Exception {
         UpdateInfo info = new UpdateInfo();
         String tag = obj.optString("tag_name", "");
         if (tag.startsWith("v") || tag.startsWith("V")) tag = tag.substring(1);
@@ -73,21 +79,85 @@ public class UpdateChecker {
         info.changelog = obj.optString("body", "");
         info.mandatory = info.changelog.trim().startsWith("[MANDATORY]");
 
+        String keyPrefix = installedFingerprint == null ? "" : installedFingerprint;
+        if (keyPrefix.length() > 8) keyPrefix = keyPrefix.substring(0, 8);
+        keyPrefix = keyPrefix.toLowerCase();
+
+        String matchingKeyUrl = null, matchingKeyName = null;
+        long matchingKeySize = 0;
+        String defaultUrl = null, defaultName = null;
+        long defaultSize = 0;
+        String fallbackUrl = null, fallbackName = null;
+        long fallbackSize = 0;
+
         JSONArray assets = obj.optJSONArray("assets");
         if (assets != null) {
             for (int i = 0; i < assets.length(); i++) {
                 JSONObject a = assets.getJSONObject(i);
                 String name = a.optString("name", "");
-                if (name.toLowerCase().endsWith(".apk")) {
-                    // Priorizar el APK que coincida con la version (ej. "v1.1.1")
-                    if (info.apkUrl == null || info.apkUrl.isEmpty() || name.contains(tag)) {
-                        info.apkUrl = a.optString("browser_download_url", "");
-                        info.apkSize = a.optLong("size", 0);
-                    }
+                String lower = name.toLowerCase();
+                if (!lower.endsWith(".apk")) continue;
+
+                String url = a.optString("browser_download_url", "");
+                long size = a.optLong("size", 0);
+                if (fallbackUrl == null) {
+                    fallbackUrl = url; fallbackName = name; fallbackSize = size;
+                }
+
+                // Los APK alternativos llevan la huella de su firma en el
+                // nombre: ...-key8e637c7c.apk. Así cada instalación descarga
+                // el APK firmado con la MISMA clave que tiene instalada.
+                boolean keyedAsset = lower.contains("-key");
+                if (!keyPrefix.isEmpty() && lower.contains("-key" + keyPrefix)) {
+                    matchingKeyUrl = url; matchingKeyName = name; matchingKeySize = size;
+                } else if (!keyedAsset && defaultUrl == null) {
+                    defaultUrl = url; defaultName = name; defaultSize = size;
                 }
             }
         }
-        return info.apkUrl.isEmpty() ? null : info;
+
+        if (matchingKeyUrl != null) {
+            info.apkUrl = matchingKeyUrl;
+            info.apkSize = matchingKeySize;
+            L.i(TAG, "APK elegido por firma: " + matchingKeyName);
+        } else if (defaultUrl != null) {
+            info.apkUrl = defaultUrl;
+            info.apkSize = defaultSize;
+            L.i(TAG, "APK principal: " + defaultName);
+        } else if (fallbackUrl != null) {
+            info.apkUrl = fallbackUrl;
+            info.apkSize = fallbackSize;
+            L.i(TAG, "APK de respaldo: " + fallbackName);
+        }
+
+        return info.apkUrl == null || info.apkUrl.isEmpty() ? null : info;
+    }
+
+    /** Huella SHA-256 de la firma con la que está instalada esta app. */
+    private static String getInstalledFingerprint(Context ctx) {
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            Signature[] signatures;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageInfo pi = pm.getPackageInfo(ctx.getPackageName(),
+                        PackageManager.GET_SIGNING_CERTIFICATES);
+                signatures = pi.signingInfo != null
+                        ? pi.signingInfo.getApkContentsSigners() : null;
+            } else {
+                PackageInfo pi = pm.getPackageInfo(ctx.getPackageName(),
+                        PackageManager.GET_SIGNATURES);
+                signatures = pi.signatures;
+            }
+            if (signatures == null || signatures.length == 0) return "";
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] hash = md.digest(signatures[0].toByteArray());
+            StringBuilder sb = new StringBuilder(hash.length * 2);
+            for (byte b : hash) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            L.w(TAG, "No se pudo obtener la firma instalada: " + e.getMessage());
+            return "";
+        }
     }
 
     static int compareSemver(String a, String b) {
