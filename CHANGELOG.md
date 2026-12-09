@@ -5,6 +5,11 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.3.3] - 2026-12-09
+
+### Corregido
+- **Icono del lanzador**: el logo ahora tiene márgenes equilibrados y ya no queda pegado a los bordes del icono. Se ajustaron también los iconos redondos, la pantalla de inicio y el logo interior de la app.
+
 ## [1.3.2] - 2026-12-09
 
 ### Añadido
