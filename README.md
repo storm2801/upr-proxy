@@ -48,9 +48,11 @@ Con la app conectada puedes usar el navegador, WhatsApp, YouTube y el resto de a
 
 Activa el WiFi del teléfono y conéctate a la red de la universidad.
 
-### 2. Abre la intranet y autentícate
+### 2. Conéctate a la WiFi y autentica la intranet
 
-Abre el navegador y entra en el portal de la UPR, o toca el botón **Abrir intranet UPR** dentro de la app. Inicia sesión con tu usuario y contraseña de la UPR y espera a que el portal confirme la conexión.
+Conéctate a la red WiFi de la UPR. Al pulsar **Conectar**, la app inicia sesión automáticamente en el portal de la intranet con tu usuario y contraseña. Solo tienes que hacerlo una vez al día: después la red recuerda tu dispositivo.
+
+Si el login automático falla, toca **Abrir intranet UPR**, inicia sesión manualmente en el portal y vuelve a la app.
 
 ### 3. Abre UPR Proxy y escribe tus datos
 
@@ -63,7 +65,7 @@ El servidor y el puerto ya vienen configurados (`proxy.upr.edu.cu:8080`); no tie
 
 ### 4. Pulsa Conectar
 
-Toca el botón verde **Conectar**. La app comprobará las credenciales contra el proxy y, si todo está bien, activará la VPN. Acepta el permiso de VPN si Android lo solicita.
+Toca el botón verde **Conectar**. La app comprobará las credenciales contra el proxy, iniciará sesión en la intranet si hace falta y activará la VPN. Acepta el permiso de VPN si Android lo solicita.
 
 ### 5. Comprueba que está conectado
 

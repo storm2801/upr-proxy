@@ -5,6 +5,17 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.3.5] - 2026-12-09
+
+### Añadido
+- **Login automático de la intranet**: al pulsar **Conectar**, si el portal de la UPR sigue pendiente, la app inicia sesión sola con el usuario y la contraseña guardados y después activa la VPN. Ya no hay que abrir la intranet a mano cada día.
+- **Renovación automática**: si la WiFi se reconecta o la red vuelve, la app intenta renovar la sesión del portal en segundo plano.
+- La notificación muestra «Preparando conexión…» e «Iniciando sesión en la intranet…» durante el arranque.
+
+### Corregido
+- **Fuga de conexiones**: los sockets contra el proxy se liberaban solo al desconectar la VPN. Ahora se cierran al terminar cada conexión, evitando que la app agote los descriptores en sesiones largas.
+- **Reintentos del proxy**: se toleran mejor los 503 transitorios, se usa la IP directa si falla el DNS y se añadió keep-alive y timeout de handshake para evitar conexiones colgadas.
+
 ## [1.3.4] - 2026-12-09
 
 ### Corregido

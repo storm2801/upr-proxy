@@ -29,12 +29,14 @@ public class Socks5HttpBridge {
     private static final int BUFFER_SIZE = 8192;
     private static final int CONNECT_TIMEOUT_MS = 8000;
     /** Reintentos ante 503 Service Unavailable (transitorio por congestión del proxy). */
-    private static final int MAX_RETRIES_503 = 1;
-    private static final long RETRY_BACKOFF_MS = 200;
+    private static final int MAX_RETRIES_503 = 2;
+    private static final long RETRY_BACKOFF_MS = 300;
 
     private final String httpProxyHost;
     private final int httpProxyPort;
     private final String authHeader;
+    /** IP directa por si el DNS del dominio de la UPR falla en tiempo de ejecución. */
+    private final String fallbackHost;
 
     private ServerSocket serverSocket;
     private Thread acceptThread;
@@ -93,6 +95,7 @@ public class Socks5HttpBridge {
     public Socks5HttpBridge(String host, int port, String user, String pass) {
         this.httpProxyHost = host;
         this.httpProxyPort = port;
+        this.fallbackHost = host != null && host.endsWith("upr.edu.cu") ? "10.2.1.80" : null;
         if (user != null && !user.isEmpty()) {
             String cred = user + ":" + (pass == null ? "" : pass);
             this.authHeader = "Basic " + Base64.encodeToString(
@@ -168,8 +171,11 @@ public class Socks5HttpBridge {
         boolean counted = false;
         try {
             client.setTcpNoDelay(true);
+            client.setKeepAlive(true);
             client.setSendBufferSize(131072);
             client.setReceiveBufferSize(131072);
+            // Evita que un cliente a medio abrir bloquee un worker para siempre.
+            client.setSoTimeout(15000);
             InputStream in = client.getInputStream();
             OutputStream out = client.getOutputStream();
 
@@ -243,8 +249,13 @@ public class Socks5HttpBridge {
                 try {
                     proxy.setSendBufferSize(131072);
                     proxy.setReceiveBufferSize(131072);
-                    proxy.connect(new InetSocketAddress(httpProxyHost, httpProxyPort),
-                            CONNECT_TIMEOUT_MS);
+                    InetSocketAddress proxyAddr = new InetSocketAddress(httpProxyHost, httpProxyPort);
+                    if (proxyAddr.isUnresolved() && fallbackHost != null) {
+                        L.w(TAG, "DNS no resuelve " + httpProxyHost + "; usando " + fallbackHost);
+                        proxyAddr = new InetSocketAddress(fallbackHost, httpProxyPort);
+                    }
+                    proxy.connect(proxyAddr, CONNECT_TIMEOUT_MS);
+                    proxy.setSoTimeout(CONNECT_TIMEOUT_MS);
                     proxy.setTcpNoDelay(true);
                     proxy.setKeepAlive(true);
 
@@ -321,6 +332,12 @@ public class Socks5HttpBridge {
                     // L.i(TAG, "✅ Proxy aceptó CONNECT → " + host + ":" + destPort);
                     sendSocksReply(out, 0x00);
 
+                    // A partir de aquí la conexión puede estar idle mucho
+                    // tiempo (WebSockets, descargas): quitamos el timeout de
+                    // lectura para no cortar conexiones legítimas.
+                    client.setSoTimeout(0);
+                    proxy.setSoTimeout(0);
+
                     ProxyStatus.activeConnections.incrementAndGet();
                     ProxyStatus.totalConnections.incrementAndGet();
                     counted = true;
@@ -364,10 +381,11 @@ public class Socks5HttpBridge {
                     try { proxy.close(); } catch (IOException ignored) {}
                     return;
                 } finally {
-                    if (!conectado) {
-                        openSockets.remove(proxy);
-                        try { proxy.close(); } catch (IOException ignored) {}
-                    }
+                    // Cerrar SIEMPRE el socket del proxy. Antes se quedaba
+                    // abierto tras cada conexión completada y se acumulaban
+                    // descriptores hasta agotar los recursos del proceso.
+                    openSockets.remove(proxy);
+                    try { proxy.close(); } catch (IOException ignored) {}
                 }
             }
 

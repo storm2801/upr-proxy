@@ -55,8 +55,12 @@ public class MainActivity extends AppCompatActivity {
     /** Evita que varios toques seguidos lancen conexiones/desconexiones en paralelo. */
     private boolean transitionInProgress = false;
     private boolean transitionTargetConnected = false;
+    /** True mientras se está autenticando el portal cautivo antes de la VPN. */
+    private boolean intranetPhase = false;
     private Runnable transitionTimeout;
-    private static final long TRANSITION_TIMEOUT_MS = 20000;
+    /** Conectar incluye el login del portal cautivo, que puede tardar más. */
+    private static final long TRANSITION_TIMEOUT_CONNECT_MS = 40000;
+    private static final long TRANSITION_TIMEOUT_DISCONNECT_MS = 20000;
 
     private int tapCount = 0;
     private long firstTapTime = 0;
@@ -156,12 +160,7 @@ public class MainActivity extends AppCompatActivity {
         btnTest.setOnClickListener(v -> probarConexion());
 
         // Abrir portal de autenticación UPR en el navegador externo
-        findViewById(R.id.btnOpenIntranet).setOnClickListener(v -> {
-            String url = "https://upr-wifi.upr.edu.cu:8003/index.php?zone=upr_wifi&redirurl=http%3A%2F%2Fintranet.upr.edu.cu%2F";
-            Intent i = new Intent(Intent.ACTION_VIEW);
-            i.setData(Uri.parse(url));
-            startActivity(i);
-        });
+        findViewById(R.id.btnOpenIntranet).setOnClickListener(v -> abrirPortalUpr());
 
         syncWithService();
         registrarMonitorRed();
@@ -283,6 +282,7 @@ public class MainActivity extends AppCompatActivity {
             scheduleTransitionTimeout();
         } else {
             transitionInProgress = false;
+            intranetPhase = false;
             cancelTransitionTimeout();
         }
         actualizarBotonYEstado();
@@ -403,22 +403,78 @@ public class MainActivity extends AppCompatActivity {
 
             if (ok) {
                 solicitarPermisoVpnYConectar();
-            } else {
-                cancelTransition();
-                L.w("MainActivity", "Chequeo falló: " + msg + " — ofreciendo conectar de todos modos");
-                new android.app.AlertDialog.Builder(MainActivity.this)
-                        .setTitle("No se pudo verificar el proxy")
-                        .setMessage(msg + "\n\n¿Quieres intentar conectar de todos modos?")
-                        .setPositiveButton("Conectar de todos modos", (d, w) -> {
-                            if (transitionInProgress || ProxyStatus.vpnRunning.get()) return;
-                            L.i("MainActivity", "Forzando conexión sin verificación previa");
-                            beginTransition(true);
-                            solicitarPermisoVpnYConectar();
-                        })
-                        .setNegativeButton("Cancelar", null)
-                        .show();
+                return;
             }
+
+            // Si falló por credenciales, el portal no ayudará: mostramos el
+            // diálogo directamente.
+            boolean badCredentials = msg != null && msg.contains("Usuario o contraseña");
+            if (!badCredentials && PortalLogin.canAttemptAutoLogin(MainActivity.this)) {
+                intranetPhase = true;
+                actualizarBotonYEstado();
+                if (spinnerToggle != null) spinnerToggle.setVisibility(android.view.View.VISIBLE);
+                L.i("MainActivity", "Proxy no responde; intentando login automático del portal");
+
+                PortalLogin.loginAsync(MainActivity.this, host, port, user, pass,
+                        (portalOk, portalMsg) -> {
+                            if (spinnerToggle != null) {
+                                spinnerToggle.setVisibility(android.view.View.GONE);
+                            }
+                            if (!transitionInProgress || !transitionTargetConnected) return;
+
+                            if (portalOk) {
+                                quickToast(getString(R.string.intranet_login_ok));
+                                L.i("MainActivity", "Login del portal OK; conectando VPN");
+                                solicitarPermisoVpnYConectar();
+                            } else {
+                                mostrarDialogoFalloConexion(msg, portalMsg);
+                            }
+                        });
+                return;
+            }
+
+            mostrarDialogoFalloConexion(msg, null);
         });
+    }
+
+    private void mostrarDialogoFalloConexion(String proxyMsg, String portalMsg) {
+        cancelTransition();
+        L.w("MainActivity", "Chequeo falló: " + proxyMsg
+                + (portalMsg == null ? "" : " — portal: " + portalMsg));
+
+        StringBuilder texto = new StringBuilder();
+        if (proxyMsg != null && !proxyMsg.isEmpty()) texto.append(proxyMsg);
+        if (portalMsg != null && !portalMsg.isEmpty()) {
+            if (texto.length() > 0) texto.append("\n\n");
+            texto.append(portalMsg);
+        }
+        texto.append("\n\n¿Quieres intentar conectar de todos modos?");
+
+        new AlertDialog.Builder(MainActivity.this)
+                .setTitle(R.string.connection_failed_title)
+                .setMessage(texto.toString())
+                .setPositiveButton(R.string.connect_anyway, (d, w) -> {
+                    if (transitionInProgress || ProxyStatus.vpnRunning.get()) return;
+                    L.i("MainActivity", "Forzando conexión sin verificación previa");
+                    beginTransition(true);
+                    solicitarPermisoVpnYConectar();
+                })
+                .setNeutralButton(R.string.open_portal, (d, w) -> abrirPortalUpr())
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void abrirPortalUpr() {
+        try {
+            String url = "https://upr-wifi.upr.edu.cu:8003/index.php?zone=upr_wifi"
+                    + "&redirurl=http%3A%2F%2Fintranet.upr.edu.cu%2F";
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setData(Uri.parse(url));
+            startActivity(i);
+        } catch (Exception e) {
+            L.w("MainActivity", "No se pudo abrir el portal: " + e.getMessage());
+            Toast.makeText(this, "No se pudo abrir el navegador", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void solicitarPermisoVpnYConectar() {
@@ -433,6 +489,7 @@ public class MainActivity extends AppCompatActivity {
     private void beginTransition(boolean targetConnected) {
         transitionInProgress = true;
         transitionTargetConnected = targetConnected;
+        intranetPhase = false;
         ProxyStatus.desiredConnected.set(targetConnected);
         actualizarBotonYEstado();
     }
@@ -440,6 +497,7 @@ public class MainActivity extends AppCompatActivity {
     /** La operación terminó (éxito o error): volver a habilitar el botón. */
     private void cancelTransition() {
         transitionInProgress = false;
+        intranetPhase = false;
         cancelTransitionTimeout();
         isConnected = ProxyStatus.vpnRunning.get();
         ProxyStatus.desiredConnected.set(isConnected);
@@ -459,6 +517,7 @@ public class MainActivity extends AppCompatActivity {
         // declaró un estado final distinto (por ejemplo, fallo al conectar).
         if (actual == transitionTargetConnected || deseado == actual) {
             transitionInProgress = false;
+            intranetPhase = false;
             cancelTransitionTimeout();
             isConnected = actual;
             actualizarBotonYEstado();
@@ -467,6 +526,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void scheduleTransitionTimeout() {
         cancelTransitionTimeout();
+        final long timeoutMs = transitionTargetConnected
+                ? TRANSITION_TIMEOUT_CONNECT_MS : TRANSITION_TIMEOUT_DISCONNECT_MS;
         transitionTimeout = () -> {
             transitionTimeout = null;
             if (!transitionInProgress) return;
@@ -477,7 +538,7 @@ public class MainActivity extends AppCompatActivity {
             }
 
             L.w("MainActivity", "Transición sin confirmar en "
-                    + (TRANSITION_TIMEOUT_MS / 1000) + " s"
+                    + (timeoutMs / 1000) + " s"
                     + " (real=" + actual + ", objetivo=" + transitionTargetConnected + ")");
 
             if (!transitionTargetConnected && actual) {
@@ -487,6 +548,7 @@ public class MainActivity extends AppCompatActivity {
                 try { stopService(new Intent(MainActivity.this, ProxyVpnService.class)); }
                 catch (Exception ignored) {}
                 transitionInProgress = false;
+                intranetPhase = false;
                 ProxyStatus.desiredConnected.set(actual);
                 isConnected = actual;
                 actualizarBotonYEstado();
@@ -496,6 +558,7 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 ProxyStatus.desiredConnected.set(actual);
                 transitionInProgress = false;
+                intranetPhase = false;
                 isConnected = actual;
                 actualizarBotonYEstado();
                 Toast.makeText(MainActivity.this,
@@ -503,7 +566,7 @@ public class MainActivity extends AppCompatActivity {
                         Toast.LENGTH_LONG).show();
             }
         };
-        ui.postDelayed(transitionTimeout, TRANSITION_TIMEOUT_MS);
+        ui.postDelayed(transitionTimeout, timeoutMs);
     }
 
     private void cancelTransitionTimeout() {
@@ -572,13 +635,15 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (transitionInProgress) {
+            int label = intranetPhase
+                    ? R.string.status_intranet
+                    : (transitionTargetConnected
+                            ? R.string.status_connecting : R.string.status_disconnecting);
             btnToggle.setEnabled(false);
-            btnToggle.setText(transitionTargetConnected
-                    ? R.string.status_connecting : R.string.status_disconnecting);
+            btnToggle.setText(label);
             btnToggle.setBackgroundTintList(getColorStateList(
                     transitionTargetConnected ? R.color.olive : R.color.olive_dark));
-            txtStatusTitle.setText(transitionTargetConnected
-                    ? R.string.status_connecting : R.string.status_disconnecting);
+            txtStatusTitle.setText(label);
             statusDot.setBackground(dotDrawable(R.drawable.dot_orange));
             return;
         }

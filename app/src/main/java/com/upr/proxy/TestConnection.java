@@ -66,29 +66,63 @@ public class TestConnection {
         });
     }
 
+    /**
+     * Prueba síncrona y rápida, pensada para el login automático del portal.
+     * No toca el flag {@link #running} ni publica callbacks.
+     */
+    static boolean probe(String host, int port, String user, String pass, int timeoutMs) {
+        return probe(host, port, user, pass, timeoutMs, null);
+    }
+
+    /**
+     * Igual que {@link #probe(String, int, String, String, int)}, pero puede
+     * atar el socket a una red concreta (por ejemplo, la WiFi de la UPR) para
+     * que la comprobación no se vaya por datos móviles.
+     */
+    static boolean probe(String host, int port, String user, String pass,
+                         int timeoutMs, android.net.Network network) {
+        try {
+            return test(host, port, user, pass, timeoutMs, network);
+        } catch (Exception e) {
+            L.i(TAG, "Probe falló: " + e.getClass().getSimpleName()
+                    + (e.getMessage() == null ? "" : " — " + e.getMessage()));
+            return false;
+        }
+    }
+
     private static boolean test(String host, int port, String user, String pass) throws Exception {
+        return test(host, port, user, pass, TIMEOUT_MS, null);
+    }
+
+    private static boolean test(String host, int port, String user, String pass,
+                                int timeoutMs, android.net.Network network) throws Exception {
         // Si el host es el dominio, probar primero el dominio y luego la IP directa
         if ("proxy.upr.edu.cu".equals(host)) {
             try {
-                return testDirecto("proxy.upr.edu.cu", port, user, pass);
-            } catch (java.net.UnknownHostException e) {
-                L.i(TAG, "Dominio no resuelve, probando IP directa 10.2.1.80");
-                return testDirecto("10.2.1.80", port, user, pass);
+                return testDirecto("proxy.upr.edu.cu", port, user, pass, timeoutMs, network);
             } catch (Exception e) {
-                L.i(TAG, "Dominio falló (" + e.getMessage() + "), probando IP directa");
-                return testDirecto("10.2.1.80", port, user, pass);
+                L.i(TAG, "Dominio falló (" + e.getMessage() + "), probando IP directa 10.2.1.80");
+                return testDirecto("10.2.1.80", port, user, pass, timeoutMs, network);
             }
         }
-        return testDirecto(host, port, user, pass);
+        return testDirecto(host, port, user, pass, timeoutMs, network);
     }
 
-    private static boolean testDirecto(String host, int port, String user, String pass) throws Exception {
+    private static boolean testDirecto(String host, int port, String user, String pass,
+                                       int timeoutMs, android.net.Network network) throws Exception {
         L.i(TAG, "Probando contra " + host + ":" + port);
 
         Socket s = new Socket();
         try {
-            s.connect(new InetSocketAddress(host, port), TIMEOUT_MS);
-            s.setSoTimeout(TIMEOUT_MS);
+            if (network != null) {
+                try {
+                    network.bindSocket(s);
+                } catch (Exception e) {
+                    L.w(TAG, "No se pudo atar el socket a la red: " + e.getMessage());
+                }
+            }
+            s.connect(new InetSocketAddress(host, port), timeoutMs);
+            s.setSoTimeout(timeoutMs);
 
             OutputStream out = s.getOutputStream();
             InputStream in = s.getInputStream();

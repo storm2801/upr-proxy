@@ -36,9 +36,9 @@ Rutas alternativas:
 
 Gestor de archivos → Descargas → toca el APK → Instalar.
 
-### 5. Conéctate a la WiFi de la UPR y abre la intranet
+### 5. Conéctate a la WiFi de la UPR
 
-Conéctate a la red WiFi de la universidad y abre el portal de la UPR (o pulsa **Abrir intranet UPR** dentro de la app). Inicia sesión con tu usuario y contraseña y espera a que el portal confirme la conexión.
+Conéctate a la red WiFi de la universidad. No hace falta abrir la intranet: al pulsar **Conectar**, la app inicia sesión sola en el portal con tus credenciales. Si falla, usa el botón **Abrir intranet UPR** y hazlo manualmente.
 
 ### 6. Configura tus datos en la app
 

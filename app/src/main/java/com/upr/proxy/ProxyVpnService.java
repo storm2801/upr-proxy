@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.ConnectivityManager;
@@ -42,6 +43,9 @@ public class ProxyVpnService extends VpnService {
     private String proxyUser = "";
     private String proxyPassword = "";
     private volatile boolean stopping = false;
+    private volatile boolean preparingConnection = false;
+    private volatile String phase = "Preparando conexión…";
+    private volatile long lastPortalRetry = 0;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Runnable notifUpdater;
     private Bitmap notificationLargeIcon;
@@ -75,12 +79,39 @@ public class ProxyVpnService extends VpnService {
             if (pw != null) proxyPassword = pw;
         }
 
+        // Si Android reanuda el servicio con un intent nulo (START_STICKY)
+        // recuperamos las credenciales guardadas; si no, la VPN arrancaría
+        // sin usuario y el proxy devolvería 407.
+        if (proxyUser == null || proxyUser.isEmpty()) {
+            try {
+                SharedPreferences prefs = SecurePrefs.get(this);
+                String savedUser = prefs.getString("user", "");
+                if (!savedUser.isEmpty()) {
+                    proxyServer = prefs.getString("server", proxyServer);
+                    proxyPort = prefs.getString("port", proxyPort);
+                    proxyUser = savedUser;
+                    proxyPassword = prefs.getString("password", "");
+                    L.i(TAG, "Credenciales recuperadas de preferencias");
+                }
+            } catch (Exception e) {
+                L.w(TAG, "No se pudieron recuperar las credenciales: " + e.getMessage());
+            }
+        }
+
         if (vpnInterface != null && !stopping) {
             L.i(TAG, "Servicio ya en ejecución, ignorando start repetido.");
             ProxyStatus.desiredConnected.set(true);
             broadcastState();
             return START_STICKY;
         }
+
+        if (preparingConnection && !stopping) {
+            L.i(TAG, "El servicio ya está preparando la conexión; start ignorado.");
+            ProxyStatus.desiredConnected.set(true);
+            broadcastState();
+            return START_STICKY;
+        }
+        preparingConnection = true;
 
         createNotificationChannel();
         Notification notif = buildNotification();
@@ -90,14 +121,80 @@ public class ProxyVpnService extends VpnService {
             startForeground(NOTIFICATION_ID, notif);
         }
 
-        startVpn();
         iniciarActualizadorNotif();
+        prepararConexion();
         return START_STICKY; // Intentar que el sistema lo reviva
+    }
+
+    /**
+     * Antes de crear el túnel comprobamos si el portal cautivo de la UPR sigue
+     * pendiente. Si es así, iniciamos sesión automáticamente con las
+     * credenciales guardadas. Es best-effort: si falla, se arranca la VPN
+     * igualmente y el usuario puede abrir la intranet manualmente.
+     */
+    private void prepararConexion() {
+        new Thread(() -> {
+            try {
+                if (PortalLogin.needsLogin(this)) {
+                    L.i(TAG, "Portal pendiente; iniciando sesión automática");
+                    phase = "Iniciando sesión en la intranet…";
+                    updateNotificationNow();
+
+                    PortalLogin.Result result = PortalLogin.ensureAccess(
+                            this, proxyServer, parsePort(), proxyUser, proxyPassword, 8000);
+                    L.i(TAG, "Login automático del portal: " + result.message);
+                }
+            } catch (Throwable t) {
+                L.w(TAG, "No se pudo preparar el portal: " + t.getMessage());
+            } finally {
+                ui.post(() -> {
+                    if (stopping) return;
+                    startVpn();
+                });
+            }
+        }, "portal-preflight").start();
+    }
+
+    private void updateNotificationNow() {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) nm.notify(NOTIFICATION_ID, buildNotification());
+        } catch (Exception ignored) {}
+    }
+
+    private int parsePort() {
+        try { return Integer.parseInt(proxyPort); } catch (Exception ignored) { return 8080; }
+    }
+
+    /**
+     * Si la WiFi se reconecta o la sesión diaria del portal caduca, intenta
+     * renovarla en segundo plano sin tocar el túnel que ya está funcionando.
+     */
+    private void reauthPortalIfNeeded(String reason) {
+        long now = System.currentTimeMillis();
+        if (now - lastPortalRetry < 30000) return;
+        lastPortalRetry = now;
+
+        new Thread(() -> {
+            try {
+                if (stopping || vpnInterface == null) return;
+                if (!PortalLogin.needsLogin(this)) return;
+
+                L.i(TAG, "Sesión del portal pendiente; renovando (" + reason + ")");
+                PortalLogin.Result result = PortalLogin.ensureAccess(
+                        this, proxyServer, parsePort(), proxyUser, proxyPassword, 8000);
+                L.i(TAG, "Renovación del portal: " + result.message);
+            } catch (Throwable t) {
+                L.w(TAG, "No se pudo renovar el portal: " + t.getMessage());
+            }
+        }, "portal-reauth").start();
     }
 
     private void startVpn() {
         if (vpnInterface != null) return;
         stopping = false;
+        preparingConnection = false;
+        phase = "Preparando conexión…";
 
         try {
             Builder builder = new Builder();
@@ -151,8 +248,13 @@ public class ProxyVpnService extends VpnService {
             if (cm == null) cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
             if (networkCallback == null && cm != null) {
                 networkCallback = new ConnectivityManager.NetworkCallback() {
-                    @Override public void onAvailable(Network network) { L.i(TAG, "Red disponible de nuevo."); }
-                    @Override public void onLost(Network network) { L.w(TAG, "Red perdida. Esperando reconexión..."); }
+                    @Override public void onAvailable(Network network) {
+                        L.i(TAG, "Red disponible de nuevo.");
+                        reauthPortalIfNeeded("red disponible");
+                    }
+                    @Override public void onLost(Network network) {
+                        L.w(TAG, "Red perdida. Esperando reconexión...");
+                    }
                 };
                 cm.registerDefaultNetworkCallback(networkCallback);
             }
@@ -178,6 +280,7 @@ public class ProxyVpnService extends VpnService {
             try { ProxyStatus.serverPort = Integer.parseInt(proxyPort); } catch (Exception ignored) {}
             ProxyStatus.startedAt = System.currentTimeMillis();
 
+            updateNotificationNow();
             broadcastState();
             L.i(TAG, "VPN activa → " + proxyServer + ":" + proxyPort);
 
@@ -206,6 +309,8 @@ public class ProxyVpnService extends VpnService {
     private void detenerTodo() {
         if (stopping) return;
         stopping = true;
+        preparingConnection = false;
+        phase = "Preparando conexión…";
 
         if (notifUpdater != null) {
             ui.removeCallbacks(notifUpdater);
@@ -265,10 +370,16 @@ public class ProxyVpnService extends VpnService {
         PendingIntent piDisc = PendingIntent.getService(this, 1, disc,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
-        String title = "UPR Proxy activo";
-        String sub = "↑ " + ProxyStatus.formatSpeedUp()
-                + "  ↓ " + ProxyStatus.formatSpeedDown()
-                + "  •  " + ProxyStatus.activeConnections.get() + " conexiones";
+        String title = ProxyStatus.vpnRunning.get()
+                ? "UPR Proxy activo" : "UPR Proxy";
+        String sub;
+        if (ProxyStatus.vpnRunning.get()) {
+            sub = "↑ " + ProxyStatus.formatSpeedUp()
+                    + "  ↓ " + ProxyStatus.formatSpeedDown()
+                    + "  •  " + ProxyStatus.activeConnections.get() + " conexiones";
+        } else {
+            sub = phase;
+        }
 
         if (notificationLargeIcon == null) {
             notificationLargeIcon = BitmapFactory.decodeResource(

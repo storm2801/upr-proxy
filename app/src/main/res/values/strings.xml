@@ -12,6 +12,12 @@
     <string name="status_connected">Conectado</string>
     <string name="status_connecting">Conectando…</string>
     <string name="status_disconnecting">Desconectando…</string>
+    <string name="status_intranet">Iniciando sesión en la intranet…</string>
+    <string name="intranet_login_ok">Sesión de intranet iniciada</string>
+    <string name="connection_failed_title">No se pudo verificar el proxy</string>
+    <string name="connect_anyway">Conectar de todos modos</string>
+    <string name="open_portal">Abrir intranet</string>
+    <string name="cancel">Cancelar</string>
     <string name="save">Guardar</string>
     <string name="server_hint">proxy.upr.edu.cu</string>
     <string name="port_hint">8080</string>
