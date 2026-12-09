@@ -112,14 +112,13 @@ jobs:
           EOP
           ./gradlew clean assembleRelease --no-daemon --stacktrace
 
-          VERSION=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle | head -1)
           FP=$(keytool -list -v -keystore upr-proxy-alt.jks \
                 -storepass "$KEYSTORE_ALT_PASSWORD" -alias "$KEY_ALIAS_ALT" \
                 | grep -m1 'SHA256:' | sed 's/.*SHA256: //' \
                 | tr -d ':' | cut -c1-8 | tr '[:upper:]' '[:lower:]')
           APK=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
-          cp "$APK" "UPRProxy-${VERSION}-key${FP}.apk"
-          ls -lh "UPRProxy-${VERSION}-key${FP}.apk"
+          cp "$APK" "UPRProxy-key${FP}.apk"
+          ls -lh "UPRProxy-key${FP}.apk"
 
       - name: Subir APK como artifact
         uses: actions/upload-artifact@v4
