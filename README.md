@@ -27,7 +27,7 @@
 ## Capturas
 
 <div align="center">
-<img src="docs/screenshots/main-disconnected.png" alt="Pantalla principal de UPR Proxy" width="300">
+<img src="docs/screenshots/main-disconnected.png" alt="Pantalla principal de UPR Proxy" width="300" border-radius="12px">
 </div>
 
 <p align="center"><sub>Estado, métricas de tráfico y acceso directo a la intranet en una sola pantalla.</sub></p>
