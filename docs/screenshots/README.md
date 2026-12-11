@@ -1,29 +1,22 @@
 # Capturas de pantalla
 
-Esta carpeta contiene las capturas usadas en el README principal.
-
-## Nombres esperados
+Capturas usadas en los README del proyecto.
 
 | Archivo | Contenido |
 |---|---|
-| logo.png | Icono/logo (512x512 PNG transparente) |
-| main-disconnected.png | Pantalla principal desconectada |
-| main-connected.png | Pantalla principal conectada |
-| onboarding-1.png | Onboarding: bienvenida |
-| onboarding-2.png | Onboarding: configuración |
-| onboarding-3.png | Onboarding: permiso VPN |
-| update-dialog.png | Diálogo de actualización |
+| `logo.png` | Logo oficial de la app (864 × 864, fondo transparente) |
+| `main-disconnected.png` | Pantalla principal en estado desconectado |
 
 ## Recomendaciones
 
-- Formato: PNG
-- Ancho: 720-1080 px
-- Fondo: el de la app (sin marcos ni sombras)
-- Sin datos sensibles: sin credenciales reales, sin SSID, sin operador
+- Formato PNG.
+- Ancho entre 720 y 1080 px.
+- Fondo de la app, sin marcos ni sombras añadidas.
+- Sin datos sensibles: sin credenciales reales, sin SSID, sin operador.
 
 ## Cómo tomarlas
 
 1. Instala la app en un dispositivo o emulador.
-2. Ajusta el estado deseado.
+2. Ajusta el estado que quieras mostrar.
 3. Captura con Power + Volume Down.
-4. Recorta con cualquier editor.
+4. Recorta los bordes del sistema si hace falta.

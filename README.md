@@ -1,121 +1,113 @@
 <div align="center">
 
-<img src="docs/logo.jpg" alt="UPR Proxy" width="150">
+<img src="docs/brand/hero.svg" alt="UPR Proxy — Internet en la WiFi del campus" width="100%">
 
-# UPR Proxy
+<br>
 
-**Navega por Internet desde la WiFi de la UPR sin configurar proxies manuales.**
+[![Última versión](https://img.shields.io/github/v/release/storm2801/upr-proxy?style=flat-square&color=107530&label=versi%C3%B3n)](https://github.com/storm2801/upr-proxy/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/storm2801/upr-proxy/build.yml?style=flat-square&color=16843A&label=build)](https://github.com/storm2801/upr-proxy/actions/workflows/build.yml)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-107530?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
+[![Licencia](https://img.shields.io/github/license/storm2801/upr-proxy?style=flat-square&color=16843A)](LICENSE)
 
-[![Build](https://github.com/storm2801/upr-proxy/actions/workflows/build.yml/badge.svg)](https://github.com/storm2801/upr-proxy/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/storm2801/upr-proxy?color=107530)](https://github.com/storm2801/upr-proxy/releases/latest)
-[![License](https://img.shields.io/badge/license-MIT-107530.svg)](LICENSE)
-
-[Español](README.md) · [English](README_EN.md)
+[Español](README.md) · [English](README_EN.md) · [Descargar APK](https://github.com/storm2801/upr-proxy/releases/latest) · [Documentación](docs/)
 
 </div>
 
----
-
 ## ¿Qué es?
 
-UPR Proxy es una app para Android que envía **todo el tráfico del teléfono** a través del proxy de la Universidad de Pinar del Río (`proxy.upr.edu.cu:8080`). Lo hace creando una VPN local en el propio dispositivo: no cambia la configuración del WiFi ni necesitas tocar los ajustes de red del teléfono.
-
-Con la app conectada puedes usar el navegador, WhatsApp, YouTube y el resto de aplicaciones como si estuvieras dentro de la red de la UPR.
-
-## Requisitos
+**UPR Proxy** conecta tu Android a la WiFi de la Universidad de Pinar del Río y te da Internet sin configurar proxies a mano. La app crea una **VPN local**: todo el tráfico del teléfono sale por el proxy de la UPR con tu cuenta del campus.
 
 | | |
 |---|---|
-| ✅ Android | 8.0 o superior |
-| ✅ Arquitectura | ARMv7 / ARM64 (móviles y tablets) |
-| ✅ Red | WiFi de la UPR |
-| ✅ Cuenta | Usuario y contraseña de la UPR |
-| ❌ No compatible | iOS, Windows, macOS, Linux, Android TV |
+| **Un botón** | Escribe usuario y contraseña una vez. Después solo pulsas **Conectar**. |
+| **Login automático** | Si el portal cautivo está pendiente, la app inicia sesión sola en la intranet. |
+| **Sin proxy manual** | No toques los ajustes de red del teléfono. La VPN se encarga de todo. |
+| **Actualizaciones firmadas** | La app verifica la firma del APK antes de instalar una versión nueva. |
 
-## Instalación
+## Capturas
 
-1. Entra en [Releases](https://github.com/storm2801/upr-proxy/releases/latest) y descarga el archivo `UPRProxy-x.x.x.apk`.
-2. Abre el APK desde las descargas del teléfono. Si Android lo bloquea, activa **Instalar apps desconocidas** para tu navegador o gestor de archivos:
-   - **Ajustes → Aplicaciones → Acceso especial → Instalar apps desconocidas**.
-3. Si Play Protect muestra un aviso, elige **Instalar de todos modos**.
-4. Abre la app y acepta el aviso de bienvenida.
+<div align="center">
+<img src="docs/screenshots/main-disconnected.png" alt="Pantalla principal de UPR Proxy" width="300">
+</div>
 
-> La primera vez que pulses **Conectar**, Android pedirá permiso para crear una conexión VPN. Acepta el aviso para que la app pueda funcionar.
+<p align="center"><sub>Estado, métricas de tráfico y acceso directo a la intranet en una sola pantalla.</sub></p>
 
-## Uso paso a paso
+## Cómo funciona
 
-### 1. Conéctate a la WiFi de la UPR
+<img src="docs/brand/flow.svg" alt="Flujo: apps, VPN local, puente SOCKS5, proxy UPR e Internet" width="100%">
 
-Activa el WiFi del teléfono y conéctate a la red de la universidad.
+La app captura el tráfico con una interfaz TUN, lo pasa por un puente SOCKS5 en `127.0.0.1:1080` y lo envía al proxy de la UPR con autenticación Basic. Tus credenciales se guardan en el teléfono cifradas con **AES-256-GCM**.
 
-### 2. Conéctate a la WiFi y autentica la intranet
+<details>
+<summary><b>Ver el flujo de conexión</b></summary>
 
-Conéctate a la red WiFi de la UPR. Al pulsar **Conectar**, la app inicia sesión automáticamente en el portal de la intranet con tu usuario y contraseña. Solo tienes que hacerlo una vez al día: después la red recuerda tu dispositivo.
+<br>
 
-Si el login automático falla, toca **Abrir intranet UPR**, inicia sesión manualmente en el portal y vuelve a la app.
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF4EE','primaryTextColor':'#17251B','primaryBorderColor':'#107530','lineColor':'#4F8D64','secondaryColor':'#D9E5DE','tertiaryColor':'#F7FCF9','fontFamily':'Segoe UI, Roboto, Helvetica, Arial, sans-serif','actorBkg':'#EAF4EE','actorBorder':'#107530','actorTextColor':'#17251B','signalColor':'#107530','signalTextColor':'#315A40','noteBkgColor':'#D9E5DE','noteBorderColor':'#CFE3D6'}}}%%
+sequenceDiagram
+    autonumber
+    actor U as Usuario
+    participant A as App
+    participant P as Portal UPR
+    participant V as VPN local
+    participant X as Proxy UPR
 
-### 3. Abre UPR Proxy y escribe tus datos
+    U->>A: Pulsa Conectar
+    A->>X: Prueba de conexión
+    alt Portal cautivo pendiente
+        A->>P: Login automático
+        P-->>A: Sesión iniciada
+        A->>X: Reintenta la prueba
+    end
+    A->>V: Crea el túnel TUN
+    V->>X: Tráfico del teléfono
+    X-->>V: Internet
+```
 
-En la pantalla principal escribe:
+</details>
 
-- **Usuario**: tu usuario de la UPR.
-- **Contraseña**: tu contraseña de la UPR.
+## Instalar
 
-El servidor y el puerto ya vienen configurados (`proxy.upr.edu.cu:8080`); no tienes que cambiarlos.
+1. Descarga el APK desde **[Releases](https://github.com/storm2801/upr-proxy/releases/latest)**.
+2. Abre el archivo desde las descargas del teléfono.
+3. Si Play Protect muestra un aviso, elige **Instalar de todos modos**. Es normal en apps distribuidas fuera de Play Store.
+4. Abre la app, escribe tu usuario y contraseña de la UPR y pulsa **Conectar**. Acepta el permiso de VPN la primera vez.
 
-### 4. Pulsa Conectar
+> **¿Qué APK descargo?** `UPRProxy-<versión>.apk` es la instalación normal. `UPRProxy-key8e637c7c.apk` es solo para equipos que tengan instalada la variante antigua con esa firma. El actualizador interno elige el archivo correcto automáticamente.
 
-Toca el botón verde **Conectar**. La app comprobará las credenciales contra el proxy, iniciará sesión en la intranet si hace falta y activará la VPN. Acepta el permiso de VPN si Android lo solicita.
+**Requisitos:** Android 8.0 o superior · ARMv7/ARM64 · WiFi de la UPR · cuenta de la UPR.
 
-### 5. Comprueba que está conectado
+## Uso diario
 
-Cuando el estado cambie a **Conectado**, ya puedes navegar. En la tarjeta de estado verás el servidor, las conexiones activas, los datos transferidos, la velocidad y el tiempo de conexión.
+1. Conéctate a la WiFi de la UPR.
+2. Abre UPR Proxy. Tus datos ya están guardados.
+3. Pulsa **Conectar**. La app autentica la intranet si hace falta y activa la VPN.
+4. Cuando el estado cambie a **Conectado**, navega con normalidad.
 
-Para desconectarte, vuelve a pulsar el botón, que ahora aparece como **Desconectar**.
+Si el login automático falla, usa **Abrir intranet UPR**, inicia sesión en el portal y vuelve a la app. También puedes elegir **Conectar de todos modos**.
 
-## Muy importante: desactiva el proxy manual del WiFi
-
-Para que la VPN funcione bien, el WiFi **no debe tener un proxy manual configurado**:
-
-1. Ve a **Ajustes → Conexiones → WiFi**.
-2. Toca el engranaje ⚙️ de la red de la UPR.
-3. Busca **Proxy** y selecciona **Ninguno**.
-4. Guarda los cambios.
-
-> Si el proxy del WiFi está activo, Android intentará usarlo a la vez que la VPN y aparecerán errores de autenticación o de red.
-
-## Actualizaciones
-
-La app comprueba automáticamente si hay una versión nueva al abrirse:
-
-1. Si existe una actualización, muestra el aviso **«Actualización disponible»**.
-2. Pulsa **Actualizar ahora**.
-3. La app descarga el APK, **verifica que está firmado con la clave oficial** y lanza la instalación.
-
-No hace falta desinstalar ni volver a escribir los datos. Si Android pide permiso para instalar apps desconocidas, concédelo y vuelve a la app.
-
-## Solución de problemas
+## Problemas frecuentes
 
 | Problema | Solución |
 |---|---|
-| «No se pudo verificar el proxy» | Revisa usuario y contraseña, y que estés en la WiFi de la UPR. También puedes pulsar **Conectar de todos modos**. |
-| Error `407` | Las credenciales del proxy son incorrectas. Vuelve a escribirlas. |
-| La intranet no abre | Conéctate primero a la WiFi de la UPR y espera al portal cautivo. |
-| No navega aunque diga «Conectado» | Comprueba que el proxy manual del WiFi esté en **Ninguno** y reconecta. |
-| La app se cierra o se desconecta sola | Desactiva la optimización de batería para UPR Proxy en los ajustes del teléfono. |
-| Play Protect bloquea la instalación | Elige **Instalar de todos modos** o desactiva temporalmente el análisis de Play Protect. |
+| «No se pudo verificar el proxy» | Revisa usuario y contraseña, y confirma que estás en la WiFi de la UPR. |
+| Error `407` | Credenciales incorrectas. Vuelve a escribirlas. |
+| Dice «Conectado» pero no navega | Pon el proxy del WiFi en **Ninguno** y reconecta. |
+| Play Protect bloquea la instalación | Elige **Instalar de todos modos**. |
+| La conexión se corta en segundo plano | Desactiva la optimización de batería para UPR Proxy. |
 
-Los logs y el diagnóstico están disponibles desde el **menú de desarrollador**: toca 7 veces la versión en la parte inferior de la pantalla principal.
+Más detalles en [Solución de problemas](docs/INSTALL.md).
 
 ## Privacidad
 
-- El usuario y la contraseña se guardan **cifrados** en el teléfono mediante el Android Keystore.
+- Usuario y contraseña se guardan cifrados con **Android Keystore**.
 - Las credenciales solo se envían al proxy de la UPR para autenticarte.
-- La app no recopila estadísticas ni envía datos a terceros.
+- Sin analíticas, sin rastreadores y sin servidores de terceros.
 
 ## Compilar
 
-Requisitos: JDK 17 y Android SDK 34.
+Requisitos: **JDK 17** y **Android SDK 34**.
 
 ```bash
 git clone https://github.com/storm2801/upr-proxy.git
@@ -123,20 +115,22 @@ cd upr-proxy
 ./gradlew assembleRelease
 ```
 
-El APK firmado se genera en `app/build/outputs/apk/release/`.
+El APK firmado queda en `app/build/outputs/apk/release/`.
 
-## Documentación técnica
+## Documentación
 
-- [Instalación detallada](docs/INSTALL.md)
-- [Arquitectura](docs/ARCHITECTURE.md)
-- [Configuración del entorno](docs/SETUP.md)
-- [Ramas y versionado](docs/BRANCHES.md)
-- [CI/CD](docs/CI-CD.md)
+| | |
+|---|---|
+| [Instalación y solución de problemas](docs/INSTALL.md) | Guía completa para usuarios |
+| [Arquitectura](docs/ARCHITECTURE.md) | Componentes y flujo interno |
+| [Configuración](docs/SETUP.md) | Entorno de desarrollo |
+| [Ramas y versiones](docs/BRANCHES.md) | Flujo de trabajo del repo |
+| [CI/CD](docs/CI-CD.md) | Compilación y releases automáticos |
 
 ## Créditos
 
-- **Creadores:** [@storm2801](https://github.com/storm2801) y [@m4rc3lex](https://github.com/m4rc3lex)
+Creado por [@storm2801](https://github.com/storm2801) y [@m4rc3lex](https://github.com/m4rc3lex).
 
 ## Licencia
 
-MIT — consulta [LICENSE](LICENSE).
+[MIT](LICENSE) © 2026 UPR Proxy.
