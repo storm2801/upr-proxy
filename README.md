@@ -27,19 +27,7 @@
 ## Capturas
 
 <div align="center">
-  <svg xmlns="http://www.w3.org/2000/svg" width="300" height="500" viewBox="0 0 300 500">
-    <defs>
-      <clipPath id="rounded">
-        <rect width="300" height="500" rx="12" ry="12"/>
-      </clipPath>
-    </defs>
-    <image
-      href="docs/screenshots/main-disconnected.png"
-      width="300"
-      height="500"
-      clip-path="url(#rounded)"
-    />
-  </svg>
+<img src="docs/screenshots/main-disconnected.png" alt="Pantalla principal de UPR Proxy" width="300">
 </div>
 
 <p align="center"><sub>Estado, métricas de tráfico y acceso directo a la intranet en una sola pantalla.</sub></p>
