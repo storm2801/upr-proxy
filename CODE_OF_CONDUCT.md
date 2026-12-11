@@ -2,29 +2,46 @@
 
 ## Nuestro compromiso
 
-Mantener un ambiente abierto, respetuoso y libre de acoso para todos los contribuyentes, sin importar edad, discapacidad, etnia, identidad de género, nivel de experiencia, nacionalidad, apariencia, raza o religión.
+Nos comprometemos a mantener un ambiente abierto, respetuoso y libre de acoso para todas las personas que participen en el proyecto, sin importar edad, discapacidad, etnia, identidad de género, nivel de experiencia, nacionalidad, apariencia, raza, religión u orientación sexual.
 
 ## Comportamiento esperado
 
-- Usar lenguaje respetuoso e inclusivo
-- Aceptar críticas constructivas
-- Centrarse en lo mejor para la comunidad
-- Mostrar empatía
+- Usar un lenguaje respetuoso e inclusivo.
+- Aceptar críticas constructivas y ofrecerlas con respeto.
+- Centrarse en lo mejor para el proyecto y la comunidad.
+- Mostrar empatía con otros contribuidores y usuarios.
+- Reconocer los errores y corregirlos.
 
 ## Comportamiento inaceptable
 
-- Comentarios insultantes o de acoso
-- Ataques personales o políticos
-- Publicar información privada de otros
+- Comentarios insultantes, despectivos o de acoso.
+- Ataques personales o políticos.
+- Publicar información privada de otras personas sin permiso.
+- Conducta intimidatoria o persistente tras una petición de parar.
+- Cualquier conducta que resulte inapropiada en un entorno profesional.
+
+## Alcance
+
+Este código se aplica a issues, pull requests, discusiones, commits y cualquier otro espacio del proyecto. También se aplica cuando alguien representa al proyecto en espacios públicos.
+
+## Responsabilidades
+
+Los mantenedores pueden eliminar, editar o rechazar comentarios, commits, issues y contribuciones que no cumplan este código. También pueden advertir, suspender o expulsar temporalmente a quien lo incumpla.
 
 ## Aplicación
 
-Los mantenedores pueden eliminar o rechazar contribuciones que violen este código.
+Para reportar un incidente, contacta a [@storm2801](https://github.com/storm2801). Los reportes se revisarán con discreción y se responderá lo antes posible.
 
-## Reportes
+Los mantenedores se abstendrán de participar en la revisión si tienen un conflicto de interés con el caso.
 
-Contacta a @storm2801.
+## Guías de aplicación
 
----
+| Gravedad | Respuesta |
+|---|---|
+| Comentario inapropiado o falta de respeto | Advertencia privada y corrección pública si corresponde |
+| Incidente repetido o ataque personal | Suspensión temporal de la participación |
+| Acoso, amenazas o exposición de datos privados | Expulsión permanente del proyecto |
 
-Adaptado del Contributor Covenant, versión 2.1.
+## Atribución
+
+Adaptado del [Contributor Covenant](https://www.contributor-covenant.org/es/version/2/1/code_of_conduct/), versión 2.1.

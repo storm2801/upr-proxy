@@ -129,8 +129,9 @@ El APK firmado queda en `app/build/outputs/apk/release/`.
 
 ## Créditos
 
-Creado por [@storm2801](https://github.com/storm2801). 
-Contribuidor de UI final [@m4rc3lex](https://github.com/m4rc3lex).
+**Creador, idea original y desarrollo principal:** [@storm2801](https://github.com/storm2801). Concibió UPR Proxy, desarrolló la aplicación y la hizo funcionar.
+
+**Diseño de la interfaz final, experiencia de usuario y guía de uso:** [@m4rc3lex](https://github.com/m4rc3lex).
 
 ## Licencia
 
