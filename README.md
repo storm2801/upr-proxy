@@ -27,7 +27,19 @@
 ## Capturas
 
 <div align="center">
-<img src="docs/screenshots/main-disconnected.png" alt="Pantalla principal de UPR Proxy" width="300" border-radius="3%">
+  <svg xmlns="http://www.w3.org/2000/svg" width="300" height="500" viewBox="0 0 300 500">
+    <defs>
+      <clipPath id="rounded">
+        <rect width="300" height="500" rx="12" ry="12"/>
+      </clipPath>
+    </defs>
+    <image
+      href="docs/screenshots/main-disconnected.png"
+      width="300"
+      height="500"
+      clip-path="url(#rounded)"
+    />
+  </svg>
 </div>
 
 <p align="center"><sub>Estado, métricas de tráfico y acceso directo a la intranet en una sola pantalla.</sub></p>
@@ -129,7 +141,8 @@ El APK firmado queda en `app/build/outputs/apk/release/`.
 
 ## Créditos
 
-Creado por [@storm2801](https://github.com/storm2801) y [@m4rc3lex](https://github.com/m4rc3lex).
+Creado por [@storm2801](https://github.com/storm2801). 
+Contribuidor de UI final [@m4rc3lex](https://github.com/m4rc3lex).
 
 ## Licencia
 
