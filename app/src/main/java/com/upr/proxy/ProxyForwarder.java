@@ -35,8 +35,9 @@ public class ProxyForwarder implements Runnable {
 
     private volatile Socks5HttpBridge bridge;
     private final CountDownLatch startupDone = new CountDownLatch(1);
-    private final CountDownLatch nativeEntered = new CountDownLatch(1);
+    private final CountDownLatch nativeCallDone = new CountDownLatch(1);
     private volatile boolean started = false;
+    private volatile boolean nativeStartRequested = false;
     private volatile String startupError = null;
     private volatile boolean shutdownRequested = false;
 
@@ -138,26 +139,28 @@ public class ProxyForwarder implements Runnable {
             synchronized (this) {
                 if (shutdownRequested) return;
                 L.i(TAG, "Llamando TProxyStartService(fd=" + tunFd + ")");
-                started = true;
-                startupDone.countDown();
-                nativeEntered.countDown();
+                nativeStartRequested = true;
             }
+            // TProxyStartService solo crea el hilo nativo y vuelve enseguida;
+            // que retorne NO significa que el motor se haya detenido.
             TProxyService.TProxyStartService(cfg.getAbsolutePath(), tunFd);
-            L.i(TAG, "TProxyStartService terminó");
+            L.i(TAG, "TProxyStartService iniciado");
 
-            if (!shutdownRequested) {
-                startupError = "El motor de la VPN se detuvo inesperadamente";
-                L.w(TAG, startupError);
-                if (listener != null) listener.onRuntimeError(startupError);
+            synchronized (this) {
+                if (!shutdownRequested) {
+                    started = true;
+                    startupDone.countDown();
+                }
             }
         } catch (Throwable t) {
             L.e(TAG, "Error arrancando el túnel", t);
             if (!shutdownRequested) {
                 startupError = t.getMessage() != null
                         ? t.getMessage() : t.getClass().getSimpleName();
-                if (started && listener != null) listener.onRuntimeError(startupError);
+                startupDone.countDown();
             }
         } finally {
+            nativeCallDone.countDown();
             startupDone.countDown();
             if (!started && localBridge != null) {
                 try { localBridge.stop(); } catch (Throwable ignored) {}
@@ -171,11 +174,12 @@ public class ProxyForwarder implements Runnable {
      * Se ejecuta en un hilo aparte con timeout para no bloquear nunca.
      */
     public void shutdown() {
-        final boolean wasStarted;
+        final boolean shouldStopNative;
         synchronized (this) {
             shutdownRequested = true;
-            wasStarted = started;
+            shouldStopNative = nativeStartRequested;
         }
+        startupDone.countDown();
 
         // Cerrar primero el puente local para liberar el puerto 1080 antes
         // de que un nuevo intento de conexión pueda volver a usarlo.
@@ -189,8 +193,10 @@ public class ProxyForwarder implements Runnable {
 
         Thread t = new Thread(() -> {
             try {
-                if (wasStarted) {
-                    try { nativeEntered.await(300, TimeUnit.MILLISECONDS); }
+                if (shouldStopNative) {
+                    // Esperar a que TProxyStartService haya creado el hilo
+                    // nativo antes de pedirle que se detenga.
+                    try { nativeCallDone.await(1000, TimeUnit.MILLISECONDS); }
                     catch (InterruptedException e) { Thread.currentThread().interrupt(); }
                     L.i(TAG, "Deteniendo motor nativo…");
                     TProxyService.TProxyStopService();

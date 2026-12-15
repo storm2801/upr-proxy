@@ -32,51 +32,50 @@ public class UpdateDownloader {
     }
 
     public static void download(Context ctx, String apkUrl, String versionName, Callback cb) {
+        final Context app = ctx.getApplicationContext();
         pool.submit(() -> {
             HttpURLConnection conn = null;
             try {
-                File dir = new File(ctx.getCacheDir(), "updates");
+                File dir = new File(app.getCacheDir(), "updates");
                 if (!dir.exists()) dir.mkdirs();
 
                 File out = new File(dir, "UPRProxy-" + versionName + ".apk");
                 if (out.exists()) out.delete();
 
-                URL url = new URL(apkUrl);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setConnectTimeout(TIMEOUT_MS);
-                conn.setReadTimeout(TIMEOUT_MS);
-                conn.setInstanceFollowRedirects(true);
-                conn.setRequestProperty("Accept", "application/vnd.android.package-archive");
-
-                int code = conn.getResponseCode();
-                if (code != 200) {
-                    ui.post(() -> cb.onError("HTTP " + code));
-                    return;
-                }
-
-                long total = conn.getContentLengthLong();
-                L.i(TAG, "Descargando " + (total / 1024 / 1024) + " MB");
-
-                try (InputStream in = conn.getInputStream();
-                     FileOutputStream fos = new FileOutputStream(out)) {
-
-                    byte[] buf = new byte[8192];
-                    long downloaded = 0;
-                    int n;
-                    int lastPercent = -1;
-
-                    while ((n = in.read(buf)) != -1) {
-                        fos.write(buf, 0, n);
-                        downloaded += n;
-                        if (total > 0) {
-                            int pct = (int) ((downloaded * 100) / total);
-                            if (pct != lastPercent) {
-                                lastPercent = pct;
-                                final int fpct = pct;
-                                final long fdown = downloaded;
-                                ui.post(() -> cb.onProgress(fpct, fdown, total));
-                            }
+                long total = -1;
+                boolean useProxy = CampusHttp.shouldUseProxy(app);
+                if (useProxy) {
+                    L.i(TAG, "Descargando a través del proxy de la UPR");
+                    try (CampusHttp.Response r = CampusHttp.open(app, apkUrl,
+                            "application/vnd.android.package-archive",
+                            TIMEOUT_MS, TIMEOUT_MS)) {
+                        total = r.contentLength;
+                        L.i(TAG, "Descargando " + (total / 1024 / 1024) + " MB");
+                        try (InputStream in = r.stream;
+                             FileOutputStream fos = new FileOutputStream(out)) {
+                            copyWithProgress(in, total, fos, cb);
                         }
+                    }
+                } else {
+                    URL url = new URL(apkUrl);
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setConnectTimeout(TIMEOUT_MS);
+                    conn.setReadTimeout(TIMEOUT_MS);
+                    conn.setInstanceFollowRedirects(true);
+                    conn.setRequestProperty("Accept", "application/vnd.android.package-archive");
+
+                    int code = conn.getResponseCode();
+                    if (code != 200) {
+                        ui.post(() -> cb.onError("HTTP " + code));
+                        return;
+                    }
+
+                    total = conn.getContentLengthLong();
+                    L.i(TAG, "Descargando " + (total / 1024 / 1024) + " MB");
+
+                    try (InputStream in = conn.getInputStream();
+                         FileOutputStream fos = new FileOutputStream(out)) {
+                        copyWithProgress(in, total, fos, cb);
                     }
                 }
 
@@ -100,7 +99,7 @@ public class UpdateDownloader {
                     return;
                 }
                 // VERIFICACIÓN 3: Firma (misma huella digital que la app instalada)
-                if (!firmaCoincide(ctx, out)) {
+                if (!firmaCoincide(app, out)) {
                     out.delete();
                     ui.post(() -> cb.onError(
                             "El APK descargado no está firmado con la clave oficial de UPR Proxy."));
@@ -117,6 +116,27 @@ public class UpdateDownloader {
                 if (conn != null) conn.disconnect();
             }
         });
+    }
+
+    private static void copyWithProgress(InputStream in, long total,
+                                         FileOutputStream fos, Callback cb) throws Exception {
+        byte[] buf = new byte[8192];
+        long downloaded = 0;
+        int n;
+        int lastPercent = -1;
+        while ((n = in.read(buf)) != -1) {
+            fos.write(buf, 0, n);
+            downloaded += n;
+            if (total > 0) {
+                int pct = (int) ((downloaded * 100) / total);
+                if (pct != lastPercent) {
+                    lastPercent = pct;
+                    final int fpct = pct;
+                    final long fdown = downloaded;
+                    ui.post(() -> cb.onProgress(fpct, fdown, total));
+                }
+            }
+        }
     }
 
     /**

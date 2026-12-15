@@ -35,9 +35,10 @@ public class UpdateChecker {
     }
 
     public static void check(Context ctx, Callback cb) {
+        final Context app = ctx.getApplicationContext();
         pool.submit(() -> {
             try {
-                String json = httpGet(API_URL);
+                String json = httpGet(app, API_URL);
                 if (json == null || json.isEmpty()) {
                     ui.post(() -> cb.onResult(false, null,
                             "No se pudo obtener la información de versión"));
@@ -185,7 +186,14 @@ public class UpdateChecker {
         catch (Exception e) { return 0; }
     }
 
-    private static String httpGet(String urlStr) throws Exception {
+    private static String httpGet(Context ctx, String urlStr) throws Exception {
+        if (CampusHttp.shouldUseProxy(ctx)) {
+            L.i(TAG, "Consultando actualizaciones a través del proxy de la UPR");
+            try (CampusHttp.Response r = CampusHttp.open(ctx, urlStr,
+                    "application/vnd.github+json", TIMEOUT_MS, TIMEOUT_MS)) {
+                return CampusHttp.readString(r);
+            }
+        }
         HttpURLConnection conn = null;
         try {
             URL url = new URL(urlStr);

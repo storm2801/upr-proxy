@@ -5,6 +5,12 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.3.7] - 2026-12-15
+
+### Corregido
+- **Regresión de conexión en 1.3.6**: `TProxyStartService` crea el hilo nativo y retorna de inmediato; ya no se interpreta ese retorno como caída del motor. La VPN vuelve a conectarse.
+- **Actualizaciones desde la app en la WiFi de la UPR**: la comprobación de versión y la descarga del APK usan el proxy corporativo con las credenciales guardadas cuando la app está en la red de la UPR.
+
 ## [1.3.6] - 2026-12-15
 
 ### Corregido
