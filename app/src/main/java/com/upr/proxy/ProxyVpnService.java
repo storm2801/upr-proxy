@@ -10,7 +10,6 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.ConnectivityManager;
-import android.net.LinkProperties;
 import android.net.Network;
 import android.net.VpnService;
 import android.os.Build;
@@ -31,6 +30,7 @@ public class ProxyVpnService extends VpnService {
     private static final String TAG = "ProxyVpnService";
     private static final String CHANNEL_ID = "upr_proxy_channel";
     private static final int NOTIFICATION_ID = 1;
+    private static final long TUNNEL_START_TIMEOUT_MS = 5000;
 
     public static final String ACTION_STATE_CHANGED = "com.upr.proxy.STATE_CHANGED";
     public static final String ACTION_STOP = "com.upr.proxy.STOP";
@@ -45,8 +45,11 @@ public class ProxyVpnService extends VpnService {
     private volatile boolean stopping = false;
     private volatile boolean preparingConnection = false;
     private volatile String phase = "Preparando conexión…";
+    private volatile long connectionToken = 0;
+    private volatile int lastStartId = -1;
     private volatile long lastPortalRetry = 0;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Object lifecycleLock = new Object();
     private Runnable notifUpdater;
     private Bitmap notificationLargeIcon;
     private PowerManager.WakeLock wakeLock;
@@ -62,12 +65,16 @@ public class ProxyVpnService extends VpnService {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        lastStartId = startId;
+
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
             L.i(TAG, "STOP solicitado por el usuario");
+            ProxyStatus.desiredConnected.set(false);
             detenerTodo();
             return START_NOT_STICKY;
         }
 
+        boolean forceStart = false;
         if (intent != null) {
             String s = intent.getStringExtra("server");
             String p = intent.getStringExtra("port");
@@ -77,6 +84,7 @@ public class ProxyVpnService extends VpnService {
             if (p != null) proxyPort = p;
             if (u != null) proxyUser = u;
             if (pw != null) proxyPassword = pw;
+            forceStart = intent.getBooleanExtra("force", false);
         }
 
         // Si Android reanuda el servicio con un intent nulo (START_STICKY)
@@ -111,7 +119,18 @@ public class ProxyVpnService extends VpnService {
             broadcastState();
             return START_STICKY;
         }
+
+        // Un start nuevo siempre reinicia el estado de parada. El apagado
+        // anterior es síncrono, así que el motor y el puerto ya están libres.
+        stopping = false;
         preparingConnection = true;
+        final long token = ++connectionToken;
+        final String host = proxyServer;
+        final String portStr = proxyPort;
+        final String user = proxyUser;
+        final String pass = proxyPassword;
+        final boolean force = forceStart;
+        ProxyStatus.desiredConnected.set(true);
 
         createNotificationChannel();
         Notification notif = buildNotification();
@@ -121,37 +140,78 @@ public class ProxyVpnService extends VpnService {
             startForeground(NOTIFICATION_ID, notif);
         }
 
-        iniciarActualizadorNotif();
-        prepararConexion();
+        iniciarActualizadorNotif(token);
+        prepararConexion(token, host, portStr, user, pass, force);
         return START_STICKY; // Intentar que el sistema lo reviva
     }
 
     /**
-     * Antes de crear el túnel comprobamos si el portal cautivo de la UPR sigue
-     * pendiente. Si es así, iniciamos sesión automáticamente con las
-     * credenciales guardadas. Es best-effort: si falla, se arranca la VPN
-     * igualmente y el usuario puede abrir la intranet manualmente.
+     * Valida las credenciales y, si el portal cautivo de la UPR sigue
+     * pendiente, inicia sesión automáticamente. Solo después de verificar
+     * que el proxy acepta las credenciales se crea el túnel.
      */
-    private void prepararConexion() {
+    private void prepararConexion(long token, final String host, final String portStr,
+                                  final String user, final String pass, final boolean force) {
         new Thread(() -> {
+            boolean verified = false;
+            String failure = null;
             try {
-                if (PortalLogin.needsLogin(this)) {
-                    L.i(TAG, "Portal pendiente; iniciando sesión automática");
-                    phase = "Iniciando sesión en la intranet…";
-                    updateNotificationNow();
+                if (user == null || user.trim().isEmpty() || pass == null || pass.isEmpty()) {
+                    failure = "Faltan el usuario o la contraseña.";
+                } else {
+                    int port = 8080;
+                    try { port = Integer.parseInt(portStr); } catch (Exception ignored) {}
+                    if (token != connectionToken || stopping) return;
 
-                    PortalLogin.Result result = PortalLogin.ensureAccess(
-                            this, proxyServer, parsePort(), proxyUser, proxyPassword, 8000);
-                    L.i(TAG, "Login automático del portal: " + result.message);
+                    TestConnection.Result check = TestConnection.check(
+                            host, port, user, pass, 8000, null);
+                    if (token != connectionToken || stopping) return;
+
+                    if (check.status == TestConnection.Status.AUTH_FAILED) {
+                        failure = "Usuario o contraseña incorrectos.";
+                    } else if (check.ok) {
+                        verified = true;
+                    } else if (force) {
+                        // El usuario eligió conectar de todos modos tras un
+                        // fallo que no fue de credenciales.
+                        verified = true;
+                    } else if (PortalLogin.canAttemptAutoLogin(this)) {
+                        phase = "Iniciando sesión en la intranet…";
+                        updateNotificationNow();
+                        L.i(TAG, "Portal pendiente; iniciando sesión automática");
+                        PortalLogin.Result result = PortalLogin.ensureAccess(
+                                this, host, port, user, pass, 8000);
+                        if (token != connectionToken || stopping) return;
+                        L.i(TAG, "Login automático del portal: " + result.message);
+                        if (result.ok) {
+                            verified = true;
+                        } else if (result.authRejected) {
+                            failure = "Usuario o contraseña incorrectos.";
+                        } else {
+                            failure = result.message;
+                        }
+                    } else {
+                        failure = check.message;
+                    }
                 }
             } catch (Throwable t) {
-                L.w(TAG, "No se pudo preparar el portal: " + t.getMessage());
-            } finally {
-                ui.post(() -> {
-                    if (stopping) return;
-                    startVpn();
-                });
+                L.w(TAG, "No se pudo preparar la conexión: " + t.getMessage());
+                failure = "No se pudo preparar la conexión: " + t.getMessage();
             }
+
+            if (token != connectionToken || stopping) return;
+            if (!verified) {
+                final String message = failure != null
+                        ? failure : "No se pudo verificar el proxy.";
+                ui.post(() -> {
+                    if (token == connectionToken && !stopping) fallarConexion(message);
+                });
+                return;
+            }
+
+            phase = "Preparando conexión…";
+            updateNotificationNow();
+            startVpn(token, host, portStr, user, pass);
         }, "portal-preflight").start();
     }
 
@@ -190,10 +250,9 @@ public class ProxyVpnService extends VpnService {
         }, "portal-reauth").start();
     }
 
-    private void startVpn() {
-        if (vpnInterface != null) return;
-        stopping = false;
-        preparingConnection = false;
+    private void startVpn(long token, String host, String portStr,
+                          String user, String pass) {
+        if (token != connectionToken || stopping) return;
         phase = "Preparando conexión…";
 
         try {
@@ -239,61 +298,103 @@ public class ProxyVpnService extends VpnService {
 
             try { builder.addDisallowedApplication(getPackageName()); } catch (Exception ignored) {}
 
-            if (wakeLock == null) {
-                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "UPRProxy::VpnWakeLock");
-            }
-            if (!wakeLock.isHeld()) wakeLock.acquire();
-
-            if (cm == null) cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-            if (networkCallback == null && cm != null) {
-                networkCallback = new ConnectivityManager.NetworkCallback() {
-                    @Override public void onAvailable(Network network) {
-                        L.i(TAG, "Red disponible de nuevo.");
-                        reauthPortalIfNeeded("red disponible");
-                    }
-                    @Override public void onLost(Network network) {
-                        L.w(TAG, "Red perdida. Esperando reconexión...");
-                    }
-                };
-                cm.registerDefaultNetworkCallback(networkCallback);
-            }
-
-            vpnInterface = builder.establish();
-
-            if (vpnInterface == null) {
+            ParcelFileDescriptor pfd = builder.establish();
+            if (pfd == null) {
                 L.e(TAG, "establish() devolvió null — la VPN no pudo crearse");
-                detenerTodo();
+                failAsync(token, "No se pudo crear la VPN.");
                 return;
             }
 
-            L.i(TAG, "✅ VPN establecida");
+            ProxyForwarder f;
+            synchronized (lifecycleLock) {
+                if (token != connectionToken || stopping || vpnInterface != null) {
+                    try { pfd.close(); } catch (IOException ignored) {}
+                    return;
+                }
+                vpnInterface = pfd;
 
-            forwarder = new ProxyForwarder(getApplicationContext(), vpnInterface,
-                    proxyServer, proxyPort, proxyUser, proxyPassword);
-            vpnThread = new Thread(forwarder, "upr-proxy-forwarder");
-            vpnThread.start();
+                if (wakeLock == null) {
+                    PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                    wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "UPRProxy::VpnWakeLock");
+                }
+                if (!wakeLock.isHeld()) wakeLock.acquire();
 
-            ProxyStatus.vpnRunning.set(true);
-            ProxyStatus.desiredConnected.set(true);
-            ProxyStatus.serverHost = proxyServer;
-            try { ProxyStatus.serverPort = Integer.parseInt(proxyPort); } catch (Exception ignored) {}
-            ProxyStatus.startedAt = System.currentTimeMillis();
+                if (cm == null) cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+                if (networkCallback == null && cm != null) {
+                    networkCallback = new ConnectivityManager.NetworkCallback() {
+                        @Override public void onAvailable(Network network) {
+                            L.i(TAG, "Red disponible de nuevo.");
+                            reauthPortalIfNeeded("red disponible");
+                        }
+                        @Override public void onLost(Network network) {
+                            L.w(TAG, "Red perdida. Esperando reconexión...");
+                        }
+                    };
+                    cm.registerDefaultNetworkCallback(networkCallback);
+                }
 
-            updateNotificationNow();
-            broadcastState();
-            L.i(TAG, "VPN activa → " + proxyServer + ":" + proxyPort);
+                L.i(TAG, "✅ VPN establecida");
+
+                f = new ProxyForwarder(getApplicationContext(), vpnInterface,
+                        host, portStr, user, pass, message -> ui.post(() -> {
+                            if (token == connectionToken && !stopping) {
+                                failAsync(token, "La VPN se detuvo: " + message);
+                            }
+                        }));
+                forwarder = f;
+                Thread t = new Thread(f, "upr-proxy-forwarder");
+                vpnThread = t;
+                t.start();
+            }
+
+            // No marcar la VPN como activa hasta que el puente local esté
+            // escuchando. Si el puerto 1080 sigue ocupado por una sesión
+            // anterior, esto falla de forma visible en vez de fingir conexión.
+            if (!f.awaitStart(TUNNEL_START_TIMEOUT_MS)) {
+                if (token != connectionToken || stopping) return;
+                String err = f.getStartupError();
+                L.e(TAG, "No se pudo iniciar el túnel: " + err);
+                failAsync(token, "No se pudo iniciar el túnel"
+                        + (err != null && !err.isEmpty() ? ": " + err : "."));
+                return;
+            }
+            synchronized (lifecycleLock) {
+                if (token != connectionToken || stopping) return;
+                ProxyStatus.serverHost = host;
+                try { ProxyStatus.serverPort = Integer.parseInt(portStr); } catch (Exception ignored) {}
+                ProxyStatus.vpnRunning.set(true);
+                ProxyStatus.desiredConnected.set(true);
+
+                updateNotificationNow();
+                broadcastState();
+                L.i(TAG, "VPN activa → " + host + ":" + portStr);
+            }
 
         } catch (Throwable t) {
             L.e(TAG, "Error al iniciar VPN: " + t.getMessage());
-            detenerTodo();
+            if (token == connectionToken && !stopping) {
+                failAsync(token, "Error al iniciar la VPN: " + t.getMessage());
+            }
         }
     }
 
-    private void iniciarActualizadorNotif() {
+    private void failAsync(long token, String message) {
+        ui.post(() -> {
+            if (token == connectionToken && !stopping) fallarConexion(message);
+        });
+    }
+
+    private void fallarConexion(String message) {
+        if (stopping) return;
+        L.w(TAG, "Conexión cancelada: " + message);
+        ProxyStatus.setError(message);
+        detenerTodo();
+    }
+
+    private void iniciarActualizadorNotif(final long token) {
         notifUpdater = new Runnable() {
             @Override public void run() {
-                if (stopping) return;
+                if (stopping || token != connectionToken) return;
                 ProxyStatus.updateSpeed();
                 try {
                     NotificationManager nm =
@@ -307,40 +408,48 @@ public class ProxyVpnService extends VpnService {
     }
 
     private void detenerTodo() {
-        if (stopping) return;
-        stopping = true;
-        preparingConnection = false;
-        phase = "Preparando conexión…";
+        ProxyForwarder f;
+        synchronized (lifecycleLock) {
+            if (stopping) return;
+            stopping = true;
+            connectionToken++;
+            preparingConnection = false;
+            phase = "Preparando conexión…";
 
-        if (notifUpdater != null) {
-            ui.removeCallbacks(notifUpdater);
-            notifUpdater = null;
+            if (notifUpdater != null) {
+                ui.removeCallbacks(notifUpdater);
+                notifUpdater = null;
+            }
+
+            L.i(TAG, "Iniciando detención ordenada…");
+            ProxyStatus.vpnRunning.set(false);
+            ProxyStatus.desiredConnected.set(false);
+            broadcastState();
+
+            if (wakeLock != null && wakeLock.isHeld()) { wakeLock.release(); wakeLock = null; }
+            if (cm != null && networkCallback != null) {
+                try { cm.unregisterNetworkCallback(networkCallback); } catch (Exception ignored) {}
+                networkCallback = null;
+            }
+
+            if (vpnInterface != null) {
+                try { vpnInterface.close(); } catch (IOException ignored) {}
+                vpnInterface = null;
+            }
+            if (vpnThread != null) {
+                vpnThread.interrupt();
+                vpnThread = null;
+            }
+
+            f = forwarder;
+            forwarder = null;
         }
 
-        L.i(TAG, "Iniciando detención ordenada…");
-        ProxyStatus.vpnRunning.set(false);
-        ProxyStatus.desiredConnected.set(false);
-        broadcastState();
-
-        if (wakeLock != null && wakeLock.isHeld()) { wakeLock.release(); wakeLock = null; }
-        if (cm != null && networkCallback != null) {
-            try { cm.unregisterNetworkCallback(networkCallback); } catch (Exception ignored) {}
-            networkCallback = null;
-        }
-
-        if (vpnInterface != null) {
-            try { vpnInterface.close(); } catch (IOException ignored) {}
-            vpnInterface = null;
-        }
-        if (vpnThread != null) {
-            vpnThread.interrupt();
-            vpnThread = null;
-        }
-
-        ProxyForwarder f = forwarder;
-        forwarder = null;
+        // Esperar a que el motor nativo y el puente local terminen antes de
+        // dejar arrancar otra conexión. Así el puerto 1080 queda libre y un
+        // stop viejo no puede tumbar un túnel nuevo.
         if (f != null) {
-            new Thread(f::shutdown, "svc-forwarder-shutdown").start();
+            f.shutdown();
         }
 
         try {
@@ -351,7 +460,9 @@ public class ProxyVpnService extends VpnService {
             }
         } catch (Exception ignored) {}
 
-        stopSelf();
+        int id = lastStartId;
+        if (id >= 0) stopSelf(id); else stopSelf();
+        L.i(TAG, "Servicio detenido");
     }
 
     private void broadcastState() {
@@ -426,7 +537,12 @@ public class ProxyVpnService extends VpnService {
     @Override
     public void onDestroy() {
         L.i(TAG, "onDestroy — asegurando detención");
-        if (!stopping) detenerTodo();
+        if (!stopping) {
+            // Evita que el motor nativo quede vivo si el sistema destruye el
+            // servicio sin pasar por ACTION_STOP.
+            ProxyStatus.setError(null);
+            detenerTodo();
+        }
         super.onDestroy();
     }
 }

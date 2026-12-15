@@ -15,6 +15,8 @@
     <string name="status_intranet">Iniciando sesión en la intranet…</string>
     <string name="intranet_login_ok">Sesión de intranet iniciada</string>
     <string name="connection_failed_title">No se pudo verificar el proxy</string>
+    <string name="auth_failed_title">Usuario o contraseña incorrectos</string>
+    <string name="auth_failed_message">El proxy rechazó tus credenciales. Revisa tu usuario y contraseña e inténtalo de nuevo. La VPN no se conectó.</string>
     <string name="connect_anyway">Conectar de todos modos</string>
     <string name="open_portal">Abrir intranet</string>
     <string name="cancel">Cancelar</string>

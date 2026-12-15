@@ -7,6 +7,8 @@ import org.amnezia.awg.hevtunnel.TProxyService;
 
 import java.io.File;
 import java.io.FileWriter;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Orquestador del túnel. Arranca el puente SOCKS5→HTTP, escribe la
@@ -18,18 +20,35 @@ public class ProxyForwarder implements Runnable {
     private static final String TAG = "ProxyForwarder";
     private static final int SHUTDOWN_TIMEOUT_MS = 3000;
 
+    public interface Listener {
+        /** Se llama si el motor nativo se cae después de arrancar. */
+        void onRuntimeError(String message);
+    }
+
     private final Context context;
     private final ParcelFileDescriptor vpnInterface;
     private final String proxyHost;
     private final int proxyPort;
     private final String proxyUser;
     private final String proxyPassword;
+    private final Listener listener;
 
     private volatile Socks5HttpBridge bridge;
+    private final CountDownLatch startupDone = new CountDownLatch(1);
+    private final CountDownLatch nativeEntered = new CountDownLatch(1);
+    private volatile boolean started = false;
+    private volatile String startupError = null;
+    private volatile boolean shutdownRequested = false;
 
     public ProxyForwarder(Context ctx, ParcelFileDescriptor vpn,
                           String host, String port,
                           String user, String pass) {
+        this(ctx, vpn, host, port, user, pass, null);
+    }
+
+    public ProxyForwarder(Context ctx, ParcelFileDescriptor vpn,
+                          String host, String port,
+                          String user, String pass, Listener listener) {
         this.context = ctx;
         this.vpnInterface = vpn;
         this.proxyHost = host;
@@ -38,11 +57,33 @@ public class ProxyForwarder implements Runnable {
         this.proxyPort = p;
         this.proxyUser = user;
         this.proxyPassword = pass;
+        this.listener = listener;
+    }
+
+    /**
+     * Espera a que el puente local esté listo antes de considerar la VPN
+     * conectada. Devuelve false si el puente no pudo arrancar.
+     */
+    public boolean awaitStart(long timeoutMs) {
+        try {
+            startupDone.await(timeoutMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+        return started && startupError == null && !shutdownRequested;
+    }
+
+    public String getStartupError() {
+        return startupError;
     }
 
     @Override
     public void run() {
+        Socks5HttpBridge localBridge = null;
         try {
+            if (shutdownRequested) return;
+
             // Resolver el proxy real: intentar dominio, luego IP directa
             String realHost = proxyHost;
             try {
@@ -53,9 +94,14 @@ public class ProxyForwarder implements Runnable {
                 realHost = "10.2.1.80";
             }
 
-            bridge = new Socks5HttpBridge(realHost, proxyPort, proxyUser, proxyPassword);
-            bridge.start();
+            if (shutdownRequested) return;
+
+            localBridge = new Socks5HttpBridge(realHost, proxyPort, proxyUser, proxyPassword);
+            bridge = localBridge;
+            localBridge.start();
             L.i(TAG, "Puente SOCKS5→HTTP iniciado en 127.0.0.1:1080");
+
+            if (shutdownRequested) return;
 
             File cfg = new File(context.getCacheDir(), "hev.yaml");
             try (FileWriter w = new FileWriter(cfg)) {
@@ -89,12 +135,34 @@ public class ProxyForwarder implements Runnable {
             }
 
             int tunFd = vpnInterface.getFd();
-            L.i(TAG, "Llamando TProxyStartService(fd=" + tunFd + ")");
+            synchronized (this) {
+                if (shutdownRequested) return;
+                L.i(TAG, "Llamando TProxyStartService(fd=" + tunFd + ")");
+                started = true;
+                startupDone.countDown();
+                nativeEntered.countDown();
+            }
             TProxyService.TProxyStartService(cfg.getAbsolutePath(), tunFd);
-            L.i(TAG, "TProxyStartService OK");
+            L.i(TAG, "TProxyStartService terminó");
 
+            if (!shutdownRequested) {
+                startupError = "El motor de la VPN se detuvo inesperadamente";
+                L.w(TAG, startupError);
+                if (listener != null) listener.onRuntimeError(startupError);
+            }
         } catch (Throwable t) {
             L.e(TAG, "Error arrancando el túnel", t);
+            if (!shutdownRequested) {
+                startupError = t.getMessage() != null
+                        ? t.getMessage() : t.getClass().getSimpleName();
+                if (started && listener != null) listener.onRuntimeError(startupError);
+            }
+        } finally {
+            startupDone.countDown();
+            if (!started && localBridge != null) {
+                try { localBridge.stop(); } catch (Throwable ignored) {}
+                if (bridge == localBridge) bridge = null;
+            }
         }
     }
 
@@ -103,18 +171,35 @@ public class ProxyForwarder implements Runnable {
      * Se ejecuta en un hilo aparte con timeout para no bloquear nunca.
      */
     public void shutdown() {
+        final boolean wasStarted;
+        synchronized (this) {
+            shutdownRequested = true;
+            wasStarted = started;
+        }
+
+        // Cerrar primero el puente local para liberar el puerto 1080 antes
+        // de que un nuevo intento de conexión pueda volver a usarlo.
+        Socks5HttpBridge b = bridge;
+        bridge = null;
+        if (b != null) {
+            try { b.stop(); } catch (Throwable e) {
+                L.w(TAG, "Error deteniendo el puente: " + e.getMessage());
+            }
+        }
+
         Thread t = new Thread(() -> {
             try {
-                L.i(TAG, "Deteniendo motor nativo…");
-                TProxyService.TProxyStopService();
-                L.i(TAG, "TProxyStopService OK");
+                if (wasStarted) {
+                    try { nativeEntered.await(300, TimeUnit.MILLISECONDS); }
+                    catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                    L.i(TAG, "Deteniendo motor nativo…");
+                    TProxyService.TProxyStopService();
+                    L.i(TAG, "TProxyStopService OK");
+                }
             } catch (Throwable e) {
                 L.w(TAG, "TProxyStopService falló: " + e.getMessage());
-            }
-            Socks5HttpBridge b = bridge;
-            if (b != null) {
-                b.stop();
-                bridge = null;
+            } finally {
+                startupDone.countDown();
             }
         }, "forwarder-shutdown");
         t.setDaemon(true);
@@ -129,5 +214,6 @@ public class ProxyForwarder implements Runnable {
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
+        startupDone.countDown();
     }
 }

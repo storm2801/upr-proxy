@@ -26,49 +26,107 @@ public class TestConnection {
     private static final Handler ui = new Handler(Looper.getMainLooper());
     private static final AtomicBoolean running = new AtomicBoolean(false);
 
+    public enum Status {
+        OK,
+        AUTH_FAILED,
+        UNREACHABLE,
+        REJECTED,
+        ERROR
+    }
+
+    public static final class Result {
+        public final boolean ok;
+        public final Status status;
+        public final String message;
+
+        Result(boolean ok, Status status, String message) {
+            this.ok = ok;
+            this.status = status;
+            this.message = message;
+        }
+    }
+
     public interface Callback {
-        void onResult(boolean ok, String message);
+        void onResult(Result result);
     }
 
     public static void run(String host, int port, String user, String pass, Callback cb) {
         if (running.getAndSet(true)) {
-            cb.onResult(false, "Ya hay una prueba en curso");
+            cb.onResult(new Result(false, Status.ERROR, "Ya hay una prueba en curso"));
             return;
         }
 
         pool.submit(() -> {
-            String result;
-            boolean ok = false;
+            Result result;
             try {
-                ok = test(host, port, user, pass);
+                boolean ok = test(host, port, user, pass);
                 if (ok) {
-                    result = "✅ El proxy responde y acepta tus credenciales";
+                    result = new Result(true, Status.OK,
+                            "✅ El proxy responde y acepta tus credenciales");
                 } else {
-                    result = "❌ El proxy respondió pero rechazó la petición";
+                    result = new Result(false, Status.REJECTED,
+                            "❌ El proxy respondió pero rechazó la petición");
                 }
             } catch (ProxyAuthException e) {
-                result = "❌ Usuario o contraseña incorrectos";
+                result = new Result(false, Status.AUTH_FAILED,
+                        "❌ Usuario o contraseña incorrectos");
             } catch (java.net.SocketTimeoutException e) {
-                result = "❌ Timeout: el proxy no responde (¿estás en la red de la UPR?)";
+                result = new Result(false, Status.UNREACHABLE,
+                        "❌ Timeout: el proxy no responde (¿estás en la red de la UPR?)");
             } catch (java.net.UnknownHostException e) {
-                result = "❌ No se pudo resolver " + host + " (¿estás en la red de la UPR?)";
+                result = new Result(false, Status.UNREACHABLE,
+                        "❌ No se pudo resolver " + host + " (¿estás en la red de la UPR?)");
             } catch (java.net.ConnectException e) {
-                result = "❌ No se pudo conectar a " + host + ":" + port;
+                result = new Result(false, Status.UNREACHABLE,
+                        "❌ No se pudo conectar a " + host + ":" + port);
             } catch (Exception e) {
-                result = "❌ Error: " + e.getClass().getSimpleName() + " — " + e.getMessage();
+                result = new Result(false, Status.ERROR,
+                        "❌ Error: " + e.getClass().getSimpleName() + " — " + e.getMessage());
             } finally {
                 running.set(false);
             }
 
-            final boolean fOk = ok;
-            final String fRes = result;
-            ui.post(() -> cb.onResult(fOk, fRes));
+            final Result fRes = result;
+            ui.post(() -> cb.onResult(fRes));
         });
     }
 
     /**
-     * Prueba síncrona y rápida, pensada para el login automático del portal.
+     * Comprueba el proxy y devuelve el motivo exacto del fallo.
      * No toca el flag {@link #running} ni publica callbacks.
+     */
+    static Result check(String host, int port, String user, String pass,
+                        int timeoutMs, android.net.Network network) {
+        try {
+            boolean ok = test(host, port, user, pass, timeoutMs, network);
+            if (ok) {
+                return new Result(true, Status.OK,
+                        "✅ El proxy responde y acepta tus credenciales");
+            }
+            return new Result(false, Status.REJECTED,
+                    "❌ El proxy respondió pero rechazó la petición");
+        } catch (ProxyAuthException e) {
+            return new Result(false, Status.AUTH_FAILED,
+                    "❌ Usuario o contraseña incorrectos");
+        } catch (java.net.SocketTimeoutException e) {
+            return new Result(false, Status.UNREACHABLE,
+                    "❌ Timeout: el proxy no responde (¿estás en la red de la UPR?)");
+        } catch (java.net.UnknownHostException e) {
+            return new Result(false, Status.UNREACHABLE,
+                    "❌ No se pudo resolver " + host + " (¿estás en la red de la UPR?)");
+        } catch (java.net.ConnectException e) {
+            return new Result(false, Status.UNREACHABLE,
+                    "❌ No se pudo conectar a " + host + ":" + port);
+        } catch (Exception e) {
+            L.i(TAG, "Prueba falló: " + e.getClass().getSimpleName()
+                    + (e.getMessage() == null ? "" : " — " + e.getMessage()));
+            return new Result(false, Status.ERROR,
+                    "❌ Error: " + e.getClass().getSimpleName() + " — " + e.getMessage());
+        }
+    }
+
+    /**
+     * Prueba síncrona y rápida, pensada para el login automático del portal.
      */
     static boolean probe(String host, int port, String user, String pass, int timeoutMs) {
         return probe(host, port, user, pass, timeoutMs, null);
@@ -81,13 +139,7 @@ public class TestConnection {
      */
     static boolean probe(String host, int port, String user, String pass,
                          int timeoutMs, android.net.Network network) {
-        try {
-            return test(host, port, user, pass, timeoutMs, network);
-        } catch (Exception e) {
-            L.i(TAG, "Probe falló: " + e.getClass().getSimpleName()
-                    + (e.getMessage() == null ? "" : " — " + e.getMessage()));
-            return false;
-        }
+        return check(host, port, user, pass, timeoutMs, network).ok;
     }
 
     private static boolean test(String host, int port, String user, String pass) throws Exception {
@@ -100,6 +152,10 @@ public class TestConnection {
         if ("proxy.upr.edu.cu".equals(host)) {
             try {
                 return testDirecto("proxy.upr.edu.cu", port, user, pass, timeoutMs, network);
+            } catch (ProxyAuthException e) {
+                // El proxy respondió 407: las credenciales son incorrectas.
+                // No reintentar por IP porque ocultaría el motivo real del fallo.
+                throw e;
             } catch (Exception e) {
                 L.i(TAG, "Dominio falló (" + e.getMessage() + "), probando IP directa 10.2.1.80");
                 return testDirecto("10.2.1.80", port, user, pass, timeoutMs, network);

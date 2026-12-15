@@ -65,16 +65,23 @@ public final class PortalLogin {
     private PortalLogin() {}
 
     public interface Callback {
-        void onResult(boolean ok, String message);
+        void onResult(Result result);
     }
 
     public static final class Result {
         public final boolean ok;
         public final String message;
+        /** True cuando el portal rechazó explícitamente usuario o contraseña. */
+        public final boolean authRejected;
 
         Result(boolean ok, String message) {
+            this(ok, message, false);
+        }
+
+        Result(boolean ok, String message, boolean authRejected) {
             this.ok = ok;
             this.message = message;
+            this.authRejected = authRejected;
         }
     }
 
@@ -137,30 +144,42 @@ public final class PortalLogin {
         if (!isUprNetwork(cm, wifi)) {
             return new Result(false, "No estás conectado a la WiFi de la UPR.");
         }
-        if (isValidated(cm, wifi)) {
-            return new Result(true, "La red ya tiene acceso a internet.");
-        }
 
         // Si el proxy ya responde, no hace falta tocar el portal. Esto evita
         // iniciar sesión de más cuando Android todavía no marcó la red como
         // validada pero el acceso ya está concedido.
-        if (TestConnection.probe(host, port, user, pass, PROBE_TIMEOUT_MS, wifi)) {
+        TestConnection.Result pre = TestConnection.check(
+                host, port, user, pass, PROBE_TIMEOUT_MS, wifi);
+        if (pre.status == TestConnection.Status.AUTH_FAILED) {
+            L.i(TAG, "El proxy rechazó las credenciales (407)");
+            return new Result(false,
+                    "El proxy rechazó el usuario o la contraseña.", true);
+        }
+        if (pre.ok) {
             L.i(TAG, "El proxy ya responde; no se necesita login del portal");
             return new Result(true, "El acceso a internet ya está activo.");
+        }
+        if (isValidated(cm, wifi)) {
+            L.i(TAG, "Red validada pero el proxy no responde: " + pre.message);
+            return new Result(false,
+                    "La red tiene acceso, pero el proxy no respondió: " + pre.message);
         }
 
         PostResult post = postLogin(wifi, user, pass);
         if (!post.ok) {
-            return new Result(false, post.detail);
+            return new Result(false, post.detail, post.authRejected);
         }
 
         long deadline = SystemClock.elapsedRealtime() + Math.max(3000, verifyTimeoutMs);
         while (SystemClock.elapsedRealtime() < deadline) {
-            if (isValidated(cm, wifi)) {
-                L.i(TAG, "Portal autenticado (red validada)");
-                return new Result(true, "Sesión de intranet iniciada.");
+            TestConnection.Result check = TestConnection.check(
+                    host, port, user, pass, PROBE_TIMEOUT_MS, wifi);
+            if (check.status == TestConnection.Status.AUTH_FAILED) {
+                L.i(TAG, "Credenciales rechazadas por el proxy tras el login del portal");
+                return new Result(false,
+                        "El portal rechazó el usuario o la contraseña.", true);
             }
-            if (TestConnection.probe(host, port, user, pass, PROBE_TIMEOUT_MS, wifi)) {
+            if (check.ok) {
                 L.i(TAG, "Portal autenticado (proxy accesible)");
                 return new Result(true, "Sesión de intranet iniciada.");
             }
@@ -180,7 +199,7 @@ public final class PortalLogin {
     public static void loginAsync(Context ctx, String host, int port,
                                   String user, String pass, Callback cb) {
         if (!running.compareAndSet(false, true)) {
-            ui.post(() -> cb.onResult(false, "Ya hay un inicio de sesión en curso."));
+            ui.post(() -> cb.onResult(new Result(false, "Ya hay un inicio de sesión en curso.")));
             return;
         }
 
@@ -197,7 +216,7 @@ public final class PortalLogin {
             }
 
             final Result fResult = result;
-            ui.post(() -> cb.onResult(fResult.ok, fResult.message));
+            ui.post(() -> cb.onResult(fResult));
         });
     }
 
@@ -267,7 +286,7 @@ public final class PortalLogin {
                     || lower.contains("usuario incorrecto");
             if (formAgain && errorText) {
                 return new PostResult(false,
-                        "El portal rechazó el usuario o la contraseña.");
+                        "El portal rechazó el usuario o la contraseña.", true);
             }
 
             // Algunos portales devuelven la página de login al fallar sin un
@@ -351,10 +370,16 @@ public final class PortalLogin {
     private static final class PostResult {
         final boolean ok;
         final String detail;
+        final boolean authRejected;
 
         PostResult(boolean ok, String detail) {
+            this(ok, detail, false);
+        }
+
+        PostResult(boolean ok, String detail, boolean authRejected) {
             this.ok = ok;
             this.detail = detail;
+            this.authRejected = authRejected;
         }
     }
 

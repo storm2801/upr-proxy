@@ -5,6 +5,14 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.3.6] - 2026-12-15
+
+### Corregido
+- **Credenciales incorrectas**: el proxy ahora devuelve el error `407` real y la app muestra «Usuario o contraseña incorrectos» sin activar la VPN ni fingir conexión.
+- **Conexión bloqueada tras corregir credenciales**: el servicio espera a que el túnel y el puente local terminen de apagarse antes de aceptar una conexión nueva, por lo que ya no queda atascado ni hace falta desinstalar la app.
+- **Estado de conexión**: la VPN solo se marca como conectada cuando el túnel local arrancó correctamente.
+- **Login automático del portal**: no se da por bueno si el proxy sigue rechazando las credenciales.
+
 ## [1.3.5] - 2026-12-09
 
 ### Añadido

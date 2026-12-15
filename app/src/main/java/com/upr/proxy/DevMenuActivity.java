@@ -358,10 +358,10 @@ public class DevMenuActivity extends AppCompatActivity {
 
         Toast.makeText(this, "Probando…", Toast.LENGTH_SHORT).show();
 
-        TestConnection.run(host, port, user, pass, (ok, msg) ->
+        TestConnection.run(host, port, user, pass, result ->
                 ErrorDialog.show(DevMenuActivity.this,
-                        ok ? "✅ Conexión OK" : "❌ Error de conexión",
-                        msg, "Entendido", null, null, null));
+                        result.ok ? "✅ Conexión OK" : "❌ Error de conexión",
+                        result.message, "Entendido", null, null, null));
     }
 
     private void mostrarSystemInfo() {

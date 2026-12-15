@@ -17,6 +17,24 @@ public class ProxyStatus {
     public static final AtomicLong totalConnections = new AtomicLong(0);
     public static volatile long startedAt = 0;
 
+    private static final Object ERROR_LOCK = new Object();
+    private static String lastError = null;
+
+    /** Guarda un error de conexión del servicio para mostrarlo una sola vez. */
+    public static void setError(String message) {
+        synchronized (ERROR_LOCK) {
+            lastError = message;
+        }
+    }
+
+    public static String consumeError() {
+        synchronized (ERROR_LOCK) {
+            String message = lastError;
+            lastError = null;
+            return message;
+        }
+    }
+
     // Cálculo de velocidad
     private static final AtomicLong lastBytes = new AtomicLong(0);
     private static final AtomicLong lastCheck = new AtomicLong(0);

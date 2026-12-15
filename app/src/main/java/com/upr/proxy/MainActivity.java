@@ -69,6 +69,8 @@ public class MainActivity extends AppCompatActivity {
     private UpdateInfo pendingUpdate = null;
     private boolean waitingInstallPermission = false;
     private boolean hasResumedOnce = false;
+    /** True solo si el usuario eligió «Conectar de todos modos». */
+    private boolean vpnStartForce = false;
 
     // Toast rápido que se cancela solo para no encolarse
     private Toast currentToast;
@@ -111,8 +113,9 @@ public class MainActivity extends AppCompatActivity {
     private final ActivityResultLauncher<Intent> vpnLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK) {
-                    startVpnService();
+                    startVpnService(vpnStartForce);
                 } else {
+                    vpnStartForce = false;
                     ProxyStatus.desiredConnected.set(false);
                     cancelTransition();
                     Toast.makeText(this, "Permiso VPN denegado", Toast.LENGTH_SHORT).show();
@@ -395,39 +398,46 @@ public class MainActivity extends AppCompatActivity {
                 .start();
         L.i("MainActivity", "Verificando proxy antes de conectar");
 
-        TestConnection.run(host, port, user, pass, (ok, msg) -> {
+        TestConnection.run(host, port, user, pass, result -> {
             if (spinnerToggle != null) spinnerToggle.setVisibility(android.view.View.GONE);
             // Si la operación se canceló (permiso denegado, activity cerrada…)
             // no continuamos con un callback viejo.
             if (!transitionInProgress || !transitionTargetConnected) return;
 
-            if (ok) {
-                solicitarPermisoVpnYConectar();
+            if (result.ok) {
+                solicitarPermisoVpnYConectar(false);
                 return;
             }
 
-            // Si falló por credenciales, el portal no ayudará: mostramos el
-            // diálogo directamente.
-            boolean badCredentials = msg != null && msg.contains("Usuario o contraseña");
-            if (!badCredentials && PortalLogin.canAttemptAutoLogin(MainActivity.this)) {
+            // Si el proxy rechazó las credenciales (407), el portal no ayudará
+            // y nunca se debe fingir una conexión correcta.
+            if (result.status == TestConnection.Status.AUTH_FAILED) {
+                mostrarDialogoCredencialesInvalidas();
+                return;
+            }
+
+            String msg = result.message;
+            if (PortalLogin.canAttemptAutoLogin(MainActivity.this)) {
                 intranetPhase = true;
                 actualizarBotonYEstado();
                 if (spinnerToggle != null) spinnerToggle.setVisibility(android.view.View.VISIBLE);
                 L.i("MainActivity", "Proxy no responde; intentando login automático del portal");
 
                 PortalLogin.loginAsync(MainActivity.this, host, port, user, pass,
-                        (portalOk, portalMsg) -> {
+                        portalResult -> {
                             if (spinnerToggle != null) {
                                 spinnerToggle.setVisibility(android.view.View.GONE);
                             }
                             if (!transitionInProgress || !transitionTargetConnected) return;
 
-                            if (portalOk) {
+                            if (portalResult.ok) {
                                 quickToast(getString(R.string.intranet_login_ok));
                                 L.i("MainActivity", "Login del portal OK; conectando VPN");
-                                solicitarPermisoVpnYConectar();
+                                solicitarPermisoVpnYConectar(false);
+                            } else if (portalResult.authRejected) {
+                                mostrarDialogoCredencialesInvalidas();
                             } else {
-                                mostrarDialogoFalloConexion(msg, portalMsg);
+                                mostrarDialogoFalloConexion(msg, portalResult.message);
                             }
                         });
                 return;
@@ -435,6 +445,16 @@ public class MainActivity extends AppCompatActivity {
 
             mostrarDialogoFalloConexion(msg, null);
         });
+    }
+
+    private void mostrarDialogoCredencialesInvalidas() {
+        cancelTransition();
+        L.w("MainActivity", "Credenciales rechazadas por el proxy (407)");
+        new AlertDialog.Builder(MainActivity.this)
+                .setTitle(R.string.auth_failed_title)
+                .setMessage(R.string.auth_failed_message)
+                .setPositiveButton(R.string.error_close, null)
+                .show();
     }
 
     private void mostrarDialogoFalloConexion(String proxyMsg, String portalMsg) {
@@ -457,7 +477,7 @@ public class MainActivity extends AppCompatActivity {
                     if (transitionInProgress || ProxyStatus.vpnRunning.get()) return;
                     L.i("MainActivity", "Forzando conexión sin verificación previa");
                     beginTransition(true);
-                    solicitarPermisoVpnYConectar();
+                    solicitarPermisoVpnYConectar(true);
                 })
                 .setNeutralButton(R.string.open_portal, (d, w) -> abrirPortalUpr())
                 .setNegativeButton(R.string.cancel, null)
@@ -477,12 +497,14 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void solicitarPermisoVpnYConectar() {
+    private void solicitarPermisoVpnYConectar(boolean force) {
+        vpnStartForce = force;
         Intent intent = VpnService.prepare(MainActivity.this);
         if (intent != null) {
             vpnLauncher.launch(intent);
         } else {
-            startVpnService();
+            vpnStartForce = false;
+            startVpnService(force);
         }
     }
 
@@ -576,7 +598,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void startVpnService() {
+    private void startVpnService(boolean force) {
         ProxyStatus.desiredConnected.set(true);
         beginTransition(true);
         try {
@@ -585,6 +607,7 @@ public class MainActivity extends AppCompatActivity {
             intent.putExtra("port", serverPort);
             intent.putExtra("user", editUser.getText().toString().trim());
             intent.putExtra("password", editPassword.getText().toString());
+            intent.putExtra("force", force);
             ContextCompat.startForegroundService(this, intent);
             scheduleTransitionTimeout();
             L.i("MainActivity", "VPN solicitada");
@@ -618,6 +641,10 @@ public class MainActivity extends AppCompatActivity {
     // ---------- Estado en vivo ----------
 
     private void syncWithService() {
+        String error = ProxyStatus.consumeError();
+        if (error != null && !error.isEmpty()) {
+            Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+        }
         boolean activo = ProxyStatus.vpnRunning.get();
         if (activo != isConnected) {
             isConnected = activo;
@@ -728,10 +755,10 @@ public class MainActivity extends AppCompatActivity {
         btnTest.setEnabled(false);
         btnTest.setText("Probando…");
 
-        TestConnection.run(host, port, user, pass, (ok, msg) -> {
+        TestConnection.run(host, port, user, pass, result -> {
             btnTest.setEnabled(true);
             btnTest.setText(R.string.test_connection);
-            Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show();
+            Toast.makeText(MainActivity.this, result.message, Toast.LENGTH_LONG).show();
         });
     }
 
@@ -751,7 +778,7 @@ public class MainActivity extends AppCompatActivity {
                             && !ProxyStatus.vpnRunning.get()
                             && !transitionInProgress) {
                         L.i("MainActivity", "Red disponible, reconectando VPN…");
-                        startVpnService();
+                        startVpnService(false);
                     }
                 });
             }
