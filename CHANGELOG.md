@@ -5,6 +5,15 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.0] - 2026-12-18
+
+### Cambiado
+- **Migración completa a Kotlin**: las 23 clases Java de la app se reescribieron en Kotlin manteniendo la misma interfaz, preferencias, acciones y flujo de actualizaciones firmadas.
+
+### Corregido
+- **Acceso a direcciones locales de la UPR**: el tráfico a `*.upr.edu.cu` y a `10.2.0.0/16` sale directamente por la WiFi de la universidad, sin pasar por el proxy corporativo.
+- **Compilación en GitHub Actions**: se aumentó el heap de Gradle para que R8 pueda minificar el APK release con Kotlin 2.2.
+
 ## [1.3.7] - 2026-12-15
 
 ### Corregido
