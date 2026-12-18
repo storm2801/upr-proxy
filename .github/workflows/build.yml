@@ -74,6 +74,16 @@ jobs:
           keyPassword=$KEY_PASSWORD
           EOP
 
+      # R8 necesita más heap con Kotlin 2.2: el default de 512 MiB agota
+      # la memoria al minificar. Solo se aplica en CI para no cambiar el
+      # comportamiento local de Gradle detrás de proxy.
+      - name: Aumentar heap de Gradle para R8
+        run: |
+          cat >> gradle.properties <<EOP
+
+          org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
+          EOP
+
       - name: Compilar APK release
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
