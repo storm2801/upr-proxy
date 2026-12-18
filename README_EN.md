@@ -131,7 +131,7 @@ The signed APK is written to `app/build/outputs/apk/release/`.
 
 **Creator, original idea and lead developer:** [@storm2801](https://github.com/storm2801). Conceived UPR Proxy, developed the application and made it work.
 
-**Final UI design, user experience and user guide:** [@m4rc3lex](https://github.com/m4rc3lex).
+**Technology Migration, Final UI design, user experience and user guide:** [@m4rc3lex](https://github.com/m4rc3lex).
 
 ## License
 
