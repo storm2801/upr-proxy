@@ -97,6 +97,32 @@ class Socks5HttpBridge(
         return ipOrHost
     }
 
+    private fun isUprHostname(host: String): Boolean {
+        return host == "upr.edu.cu" || host.endsWith(".upr.edu.cu")
+    }
+
+    private fun parseIpv4(host: String): IntArray? {
+        val parts = host.split('.')
+        if (parts.size != 4) return null
+        val octets = IntArray(4)
+        for (i in 0..3) {
+            val part = parts[i]
+            if (part.isEmpty() || part.length > 3) return null
+            val value = part.toIntOrNull() ?: return null
+            if (value < 0 || value > 255) return null
+            octets[i] = value
+        }
+        return octets
+    }
+
+    /** Rangos privados/enlace local: nunca deben salir por el proxy corporativo. */
+    private fun isPrivateIpv4(o: IntArray): Boolean {
+        return o[0] == 10 ||
+            (o[0] == 172 && o[1] in 16..31) ||
+            (o[0] == 192 && o[1] == 168) ||
+            (o[0] == 169 && o[1] == 254)
+    }
+
     /**
      * Destinos de la red interna de la UPR salen directamente por la WiFi:
      * el proxy corporativo solo alcanza Internet, no la intranet.
@@ -105,19 +131,42 @@ class Socks5HttpBridge(
     private fun isDirectUprTarget(host: String?): Boolean {
         if (host.isNullOrEmpty()) return false
         val h = host.lowercase(Locale.US).trim().trimEnd('.')
-        if (h == "upr.edu.cu" || h.endsWith(".upr.edu.cu")) return true
+        if (isUprHostname(h)) return true
 
-        val parts = h.split('.')
-        if (parts.size != 4) return false
-        val octets = IntArray(4)
-        for (i in 0..3) {
-            val part = parts[i]
-            if (part.isEmpty() || part.length > 3) return false
-            val value = part.toIntOrNull() ?: return false
-            if (value < 0 || value > 255) return false
-            octets[i] = value
+        val octets = parseIpv4(h) ?: return false
+        if (isPrivateIpv4(octets)) return true
+
+        val cached = reverseDnsCache[h]?.lowercase(Locale.US)?.trim()?.trimEnd('.')
+        return cached != null && isUprHostname(cached)
+    }
+
+    /** Registra los primeros bytes de la respuesta para diagnosticar fallos UPR. */
+    private inner class FirstBytesLogger(
+        private val host: String,
+        private val delegate: InputStream,
+    ) : InputStream() {
+        private var logged = false
+
+        override fun read(): Int {
+            val b = delegate.read()
+            if (b >= 0) logFirst(byteArrayOf(b.toByte()))
+            return b
         }
-        return octets[0] == 10 && octets[1] == 2
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            val n = delegate.read(b, off, len)
+            if (n > 0) logFirst(b.copyOfRange(off, off + minOf(n, 200)))
+            return n
+        }
+
+        private fun logFirst(bytes: ByteArray) {
+            if (logged) return
+            logged = true
+            val text = String(bytes, StandardCharsets.ISO_8859_1)
+                .replace("\r", "\\r")
+                .replace("\n", "\\n")
+            L.i(TAG, "Respuesta directa UPR de $host: $text")
+        }
     }
 
     @Throws(IOException::class)
@@ -252,7 +301,6 @@ class Socks5HttpBridge(
 
             // Intranet UPR: el proxy corporativo no alcanza estas direcciones.
             if (isDirectUprTarget(host)) {
-                L.i(TAG, "Salida directa UPR → $host:$destPort")
                 val target = Socket()
                 openSockets.add(target)
                 try {
@@ -261,15 +309,36 @@ class Socks5HttpBridge(
                     target.tcpNoDelay = true
                     target.keepAlive = true
                     val addr = InetSocketAddress(host, destPort)
+                    val resolvedIp = addr.address?.hostAddress
+                    L.i(
+                        TAG,
+                        "Salida directa UPR → $host:$destPort → " +
+                            (resolvedIp ?: "sin resolver")
+                    )
                     if (addr.isUnresolved) {
                         L.w(TAG, "DNS no resuelve $host; salida directa cancelada")
                         sendSocksReply(out, 0x05)
                         return
                     }
+                    if (resolvedIp != null && parseIpv4(host.lowercase(Locale.US)) == null) {
+                        reverseDnsCache[resolvedIp] = host
+                    }
                     target.connect(addr, CONNECT_TIMEOUT_MS)
                     sendSocksReply(out, 0x00)
                     counted = true
-                    relay(client, input, out, target, target.getInputStream(), target.getOutputStream())
+                    val targetIn = if (destPort == 80) {
+                        FirstBytesLogger(host, target.getInputStream())
+                    } else {
+                        target.getInputStream()
+                    }
+                    relay(
+                        client,
+                        input,
+                        out,
+                        target,
+                        targetIn,
+                        target.getOutputStream(),
+                    )
                 } catch (e: IOException) {
                     L.w(TAG, "Error conectando directo a $host:$destPort: ${e.message}")
                     try { sendSocksReply(out, 0x05) } catch (_: IOException) {}
