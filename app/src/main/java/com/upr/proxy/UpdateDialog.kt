@@ -1,0 +1,159 @@
+package com.upr.proxy
+
+import android.app.Dialog
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.view.LayoutInflater
+import android.view.View
+import android.view.Window
+import android.view.WindowManager
+import android.widget.ProgressBar
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import com.google.android.material.button.MaterialButton
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+object UpdateDialog {
+
+    // ---------- 1. Diálogo de nueva versión disponible ----------
+
+    @JvmStatic
+    fun showAvailable(ctx: AppCompatActivity, info: UpdateInfo, onUpdatePressed: Runnable) {
+        val d = Dialog(ctx).apply { requestWindowFeature(Window.FEATURE_NO_TITLE) }
+        val v = LayoutInflater.from(ctx).inflate(R.layout.dialog_update_available, null)
+        d.setContentView(v)
+        styleDialog(ctx, d, 0.9f)
+
+        v.findViewById<TextView>(R.id.tvCurrentVersion).text = getCurrentVersion(ctx)
+        v.findViewById<TextView>(R.id.tvNewVersion).text = info.versionName
+        v.findViewById<TextView>(R.id.tvPublishDate).text = formatDate(info.publishedAt)
+        v.findViewById<TextView>(R.id.tvChangelog).text = formatChangelog(info.changelog)
+
+        v.findViewById<MaterialButton>(R.id.btnUpdateNow).setOnClickListener {
+            d.dismiss(); onUpdatePressed.run()
+        }
+        v.findViewById<MaterialButton>(R.id.btnUpdateLater).setOnClickListener { d.dismiss() }
+
+        d.setCancelable(!info.mandatory)
+        d.show()
+    }
+
+    /** Convierte "2026-10-10" en "Publicada el 10 de octubre de 2026". */
+    private fun formatDate(iso: String?): String {
+        if (iso.isNullOrEmpty()) return ""
+        return runCatching {
+            val d: Date = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(iso)!!
+            val out = SimpleDateFormat("d 'de' MMMM 'de' yyyy", Locale("es", "ES"))
+            "Publicada el ${out.format(d)}"
+        }.getOrElse { "Publicada el $iso" }
+    }
+
+    /** Normaliza el changelog: asegura que cada línea empiece con "• ". */
+    private fun formatChangelog(raw: String?): String {
+        val lines = raw.orEmpty().lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .map { t -> "• " + t.replaceFirst(Regex("^[•\\-\\*]\\s*"), "") }
+            .toList()
+        return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
+            ?: "• Mejoras de rendimiento y estabilidad."
+    }
+
+    // ---------- 2. Diálogo pidiendo permiso para instalar APKs ----------
+
+    @JvmStatic
+    fun showPermissionRequired(ctx: AppCompatActivity) {
+        AlertDialog.Builder(ctx)
+            .setTitle("Permiso necesario")
+            .setMessage(
+                "Para instalar la actualización, primero debes permitir " +
+                    "que UPR Proxy instale apps desconocidas.\n\n" +
+                    "Se abrirá la pantalla de Ajustes. Activa el interruptor y " +
+                    "vuelve a esta app: la descarga empezará automáticamente."
+            )
+            .setPositiveButton("Abrir Ajustes") { _, _ -> openInstallSettings(ctx) }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun openInstallSettings(ctx: AppCompatActivity) {
+        val opened = runCatching {
+            val i = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                data = Uri.parse("package:${ctx.packageName}")
+            }
+            ctx.startActivity(i)
+        }.recoverCatching {
+            ctx.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+        }.isSuccess
+        if (!opened) Toast.makeText(ctx, "No se pudo abrir Ajustes", Toast.LENGTH_LONG).show()
+    }
+
+    // ---------- 3. Diálogo de descarga con progreso ----------
+
+    @JvmStatic
+    fun showProgress(ctx: AppCompatActivity, versionName: String): Dialog {
+        val d = Dialog(ctx).apply { requestWindowFeature(Window.FEATURE_NO_TITLE) }
+        val v = LayoutInflater.from(ctx).inflate(R.layout.dialog_update_progress, null)
+        d.setContentView(v)
+        styleDialog(ctx, d, 0.85f)
+        d.setCancelable(false)
+        d.show()
+        v.findViewById<TextView>(R.id.txtUpdateTitle).text = "Descargando $versionName"
+        return d
+    }
+
+    @JvmStatic
+    fun updateProgress(d: Dialog?, percent: Int, downloaded: Long, total: Long) {
+        if (d == null || !d.isShowing) return
+        d.findViewById<ProgressBar>(R.id.progressBar)?.progress = percent
+        d.findViewById<TextView>(R.id.txtProgress)?.text =
+            "$percent%  •  ${ProxyStatus.formatBytes(downloaded)} / ${ProxyStatus.formatBytes(total)}"
+    }
+
+    // ---------- 4. Instalar el APK ----------
+
+    @JvmStatic
+    fun installApk(ctx: AppCompatActivity, apkFile: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ctx.packageManager.canRequestPackageInstalls()) {
+            showPermissionRequired(ctx)
+            return
+        }
+        runCatching {
+            val apkUri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", apkFile)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            ctx.startActivity(intent)
+        }.onFailure { e ->
+            L.e("UpdateDialog", "Error al abrir el instalador", e)
+            Toast.makeText(ctx, "Error al abrir el instalador: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun getCurrentVersion(ctx: Context): CharSequence? =
+        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }
+            .getOrDefault("—")
+
+    private fun styleDialog(ctx: AppCompatActivity, d: Dialog, widthRatio: Float) {
+        d.window?.let { w ->
+            w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            val lp = WindowManager.LayoutParams().apply {
+                copyFrom(w.attributes)
+                width = (ctx.resources.displayMetrics.widthPixels * widthRatio).toInt()
+            }
+            w.attributes = lp
+        }
+    }
+}

@@ -1,0 +1,468 @@
+package com.upr.proxy
+
+import android.util.Base64
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.nio.charset.StandardCharsets
+import java.util.Collections
+import java.util.LinkedHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Servidor SOCKS5 local que reenvía todas las conexiones al proxy HTTP
+ * corporativo usando CONNECT + Proxy-Authorization.
+ *
+ * Actualiza ProxyStatus en tiempo real y cierra agresivamente todos los
+ * sockets abiertos en stop() para que la desconexión sea inmediata.
+ */
+class Socks5HttpBridge(
+    private val httpProxyHost: String?,
+    private val httpProxyPort: Int,
+    user: String?,
+    pass: String?,
+) {
+    companion object {
+        private const val TAG = "Socks5HttpBridge"
+        private const val LISTEN_PORT = 1080
+        private const val BUFFER_SIZE = 8192
+        private const val CONNECT_TIMEOUT_MS = 8000
+        /** Reintentos ante 503 Service Unavailable (transitorio por congestión del proxy). */
+        private const val MAX_RETRIES_503 = 2
+        private const val RETRY_BACKOFF_MS = 300L
+    }
+
+    private val authHeader: String? = if (!user.isNullOrEmpty()) {
+        val cred = "$user:${pass ?: ""}"
+        "Basic " + Base64.encodeToString(cred.toByteArray(), Base64.NO_WRAP)
+    } else {
+        null
+    }
+
+    /** IP directa por si el DNS del dominio de la UPR falla en tiempo de ejecución. */
+    private val fallbackHost: String? = if (httpProxyHost != null && httpProxyHost.endsWith("upr.edu.cu")) "10.2.1.80" else null
+
+    private var serverSocket: ServerSocket? = null
+    private var acceptThread: Thread? = null
+    private val workers = Executors.newCachedThreadPool()
+    private val running = AtomicBoolean(false)
+    private val openSockets: MutableSet<Socket> = Collections.synchronizedSet(HashSet())
+
+    // ---- Reverse DNS: convierte IPs en hostnames para que el proxy acepte ----
+    private val reverseDnsCache: MutableMap<String, String> = Collections.synchronizedMap(
+        object : LinkedHashMap<String, String>(256, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean = size > 512
+        }
+    )
+
+    private fun isIpLiteral(s: String?): Boolean {
+        if (s.isNullOrEmpty()) return false
+        for (i in s.indices) {
+            val c = s[i]
+            if (!(Character.isDigit(c) || c == '.' || c == ':' || (c in 'a'..'f') || (c in 'A'..'F'))) {
+                return false
+            }
+        }
+        return true
+    }
+
+    private fun resolveHostname(ipOrHost: String): String {
+        if (!isIpLiteral(ipOrHost)) return ipOrHost
+
+        val cached = reverseDnsCache[ipOrHost]
+        if (cached != null) return cached
+
+        try {
+            val addr = java.net.InetAddress.getByName(ipOrHost)
+            val canon = addr.canonicalHostName
+            if (canon != null && canon.isNotEmpty()
+                && !isIpLiteral(canon)
+                && canon != ipOrHost
+                && canon.contains(".")
+            ) {
+                L.i(TAG, "Reverse DNS: $ipOrHost -> $canon")
+                reverseDnsCache[ipOrHost] = canon
+                return canon
+            }
+        } catch (e: Exception) {
+            L.w(TAG, "Reverse DNS fallo para $ipOrHost: ${e.message}")
+        }
+
+        reverseDnsCache[ipOrHost] = ipOrHost
+        return ipOrHost
+    }
+
+    @Throws(IOException::class)
+    fun start() {
+        if (running.get()) return
+        val ss = ServerSocket()
+        ss.reuseAddress = true
+        ss.bind(InetSocketAddress("127.0.0.1", LISTEN_PORT))
+        serverSocket = ss
+        running.set(true)
+
+        ProxyStatus.reset()
+        ProxyStatus.serverHost = httpProxyHost ?: ""
+        ProxyStatus.serverPort = httpProxyPort
+        ProxyStatus.startedAt = System.currentTimeMillis()
+
+        acceptThread = Thread({ acceptLoop() }, "socks5-accept").also { it.start() }
+        L.i(TAG, "Puente SOCKS5→HTTP en 127.0.0.1:$LISTEN_PORT → $httpProxyHost:$httpProxyPort")
+    }
+
+    fun stop() {
+        running.set(false)
+
+        // 1. Cerrar server socket → desbloquea accept()
+        try {
+            val ss = serverSocket
+            if (ss != null && !ss.isClosed) {
+                ss.close()
+            }
+        } catch (e: IOException) {
+            L.w(TAG, "Error cerrando serverSocket", e)
+        }
+
+        // 2. Cerrar TODOS los sockets abiertos
+        synchronized(openSockets) {
+            for (s in openSockets) {
+                try { s.close() } catch (_: IOException) {}
+            }
+            openSockets.clear()
+        }
+
+        // 3. Interrumpir hilos
+        workers.shutdownNow()
+        acceptThread?.interrupt()
+
+        ProxyStatus.activeConnections.set(0)
+        L.i(TAG, "Puente SOCKS5→HTTP detenido")
+    }
+
+    private fun acceptLoop() {
+        while (running.get()) {
+            try {
+                val client = serverSocket!!.accept()
+                openSockets.add(client)
+                workers.submit { handleClient(client) }
+            } catch (e: IOException) {
+                if (running.get()) {
+                    L.w(TAG, "Error aceptando conexión", e)
+                }
+            }
+        }
+    }
+
+    private fun handleClient(client: Socket) {
+        var counted = false
+        try {
+            client.tcpNoDelay = true
+            client.keepAlive = true
+            client.sendBufferSize = 131072
+            client.receiveBufferSize = 131072
+            // Evita que un cliente a medio abrir bloquee un worker para siempre.
+            client.soTimeout = 15000
+            val input = client.getInputStream()
+            val out = client.getOutputStream()
+
+            // ---- Handshake SOCKS5 ----
+            val hello = ByteArray(2)
+            if (!readFully(input, hello)) return
+            if ((hello[0].toInt() and 0xFF) != 0x05) return
+            val nMethods = hello[1].toInt() and 0xFF
+            val methods = ByteArray(nMethods)
+            if (!readFully(input, methods)) return
+
+            out.write(byteArrayOf(0x05, 0x00))
+            out.flush()
+
+            // ---- Petición ----
+            val req = ByteArray(4)
+            if (!readFully(input, req)) return
+            if ((req[0].toInt() and 0xFF) != 0x05) return
+            val cmd = req[1].toInt() and 0xFF
+            val atyp = req[3].toInt() and 0xFF
+
+            if (cmd != 0x01) {
+                sendSocksReply(out, 0x07)
+                return
+            }
+
+            var host = when (atyp) {
+                0x01 -> {
+                    val a = ByteArray(4)
+                    if (!readFully(input, a)) return
+                    "${a[0].toInt() and 0xFF}.${a[1].toInt() and 0xFF}.${a[2].toInt() and 0xFF}.${a[3].toInt() and 0xFF}"
+                }
+                0x03 -> {
+                    val lenBuf = ByteArray(1)
+                    if (!readFully(input, lenBuf)) return
+                    val len = lenBuf[0].toInt() and 0xFF
+                    val d = ByteArray(len)
+                    if (!readFully(input, d)) return
+                    String(d, StandardCharsets.UTF_8)
+                }
+                0x04 -> {
+                    val a = ByteArray(16)
+                    if (!readFully(input, a)) return
+                    buildString {
+                        for (i in 0 until 16 step 2) {
+                            if (i > 0) append(':')
+                            append(Integer.toHexString(((a[i].toInt() and 0xFF) shl 8) or (a[i + 1].toInt() and 0xFF)))
+                        }
+                    }
+                }
+                else -> {
+                    sendSocksReply(out, 0x08)
+                    return
+                }
+            }
+
+            val portBuf = ByteArray(2)
+            if (!readFully(input, portBuf)) return
+            val destPort = ((portBuf[0].toInt() and 0xFF) shl 8) or (portBuf[1].toInt() and 0xFF)
+
+            // Reverse DNS se hace solo en retry 403 (ver abajo)
+
+            // L.d(TAG, "CONNECT → " + host + ":" + destPort);
+
+            // ---- Conectar al proxy HTTP (con reintentos ante 503) ----
+            // El proxy de la UPR (squid) a veces devuelve 503 Service Unavailable
+            // de forma transitoria bajo carga. Reintentar la conexión resuelve
+            // la mayoría de los fallos sin afectar al usuario.
+            var attempt = 0
+            var conectado = false
+            while (attempt <= MAX_RETRIES_503 && !conectado) {
+                val proxy = Socket()
+                openSockets.add(proxy)
+                try {
+                    proxy.sendBufferSize = 131072
+                    proxy.receiveBufferSize = 131072
+                    var proxyAddr = InetSocketAddress(httpProxyHost, httpProxyPort)
+                    if (proxyAddr.isUnresolved && fallbackHost != null) {
+                        L.w(TAG, "DNS no resuelve $httpProxyHost; usando $fallbackHost")
+                        proxyAddr = InetSocketAddress(fallbackHost, httpProxyPort)
+                    }
+                    proxy.connect(proxyAddr, CONNECT_TIMEOUT_MS)
+                    proxy.soTimeout = CONNECT_TIMEOUT_MS
+                    proxy.tcpNoDelay = true
+                    proxy.keepAlive = true
+
+                    val pOut = proxy.getOutputStream()
+                    val pIn = proxy.getInputStream()
+
+                    var formattedHost = host
+                    if (formattedHost.contains(":") && !formattedHost.startsWith("[")) {
+                        formattedHost = "[$formattedHost]"
+                    }
+
+                    val sb = StringBuilder()
+                    sb.append("CONNECT ").append(formattedHost).append(":").append(destPort).append(" HTTP/1.1\r\n")
+                    sb.append("Host: ").append(formattedHost).append(":").append(destPort).append("\r\n")
+                    sb.append("Proxy-Connection: keep-alive\r\n")
+                    sb.append("Connection: keep-alive\r\n")
+                    sb.append("User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36\r\n")
+                    sb.append("Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8\r\n")
+                    sb.append("Accept-Language: es-ES,es;q=0.9,en-US;q=0.8,en;q=0.7\r\n")
+                    if (authHeader != null) {
+                        sb.append("Proxy-Authorization: ").append(authHeader).append("\r\n")
+                    }
+                    sb.append("\r\n")
+                    val reqBytes = sb.toString().toByteArray(StandardCharsets.UTF_8)
+                    pOut.write(reqBytes)
+                    pOut.flush()
+                    ProxyStatus.bytesSent.addAndGet(reqBytes.size.toLong())
+
+                    val statusLine = readLine(pIn)
+                    if (statusLine == null || !statusLine.contains(" 200 ")) {
+                        // Consumir cabeceras para no dejar el socket colgado
+                        while (true) {
+                            val hdr = readLine(pIn) ?: break
+                            if (hdr.isEmpty()) break
+                        }
+
+                        if (statusLine != null && statusLine.contains(" 503 ")
+                            && attempt < MAX_RETRIES_503
+                        ) {
+                            L.w(
+                                TAG,
+                                "Proxy 503 para $host:$destPort (intento ${attempt + 1}/$MAX_RETRIES_503) → reintentando"
+                            )
+                            openSockets.remove(proxy)
+                            try { proxy.close() } catch (_: IOException) {}
+                            attempt++
+                            try {
+                                Thread.sleep(RETRY_BACKOFF_MS * attempt)
+                            } catch (_: InterruptedException) {
+                                Thread.currentThread().interrupt()
+                            }
+                            continue
+                        }
+                        // 403 puede significar que el proxy solo acepta hostnames.
+                        // Intentar reverse DNS UNA SOLA VEZ si el destino era IP.
+                        if (statusLine != null && statusLine.contains(" 403 ")
+                            && isIpLiteral(host)
+                        ) {
+                            val hostname = resolveHostname(host)
+                            if (hostname != host) {
+                                L.i(TAG, "403 en IP, reintentando como $hostname")
+                                host = hostname
+                                openSockets.remove(proxy)
+                                try { proxy.close() } catch (_: IOException) {}
+                                attempt++  // cuenta como reintento
+                                if (attempt <= MAX_RETRIES_503 + 1) {
+                                    continue  // vuelve al while
+                                }
+                            }
+                        }
+                        L.w(TAG, "Proxy rechazó CONNECT: $statusLine")
+                        sendSocksReply(out, 0x05)
+                        return
+                    }
+                    while (true) {
+                        val line = readLine(pIn) ?: break
+                        if (line.isEmpty()) break
+                    }
+
+                    // L.i(TAG, "✅ Proxy aceptó CONNECT → " + host + ":" + destPort);
+                    sendSocksReply(out, 0x00)
+
+                    // A partir de aquí la conexión puede estar idle mucho
+                    // tiempo (WebSockets, descargas): quitamos el timeout de
+                    // lectura para no cortar conexiones legítimas.
+                    client.soTimeout = 0
+                    proxy.soTimeout = 0
+
+                    ProxyStatus.activeConnections.incrementAndGet()
+                    ProxyStatus.totalConnections.incrementAndGet()
+                    counted = true
+
+                    // Tubería bidireccional EN PARALELO.
+                    // Los dos pipes DEBEN correr en hilos separados.
+                    val fClient = client
+                    val fProxy = proxy
+
+                    val upPipe = Thread({
+                        try {
+                            pipe(input, pOut, false)
+                        } finally {
+                            try { fProxy.shutdownOutput() } catch (_: Exception) {}
+                        }
+                    }, "socks-up")
+
+                    val downPipe = Thread({
+                        try {
+                            pipe(pIn, out, true)
+                        } finally {
+                            try { fClient.shutdownOutput() } catch (_: Exception) {}
+                        }
+                    }, "socks-down")
+
+                    upPipe.start()
+                    downPipe.start()
+                    try {
+                        upPipe.join()
+                        downPipe.join()
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                    }
+
+                    conectado = true
+
+                } catch (e: IOException) {
+                    L.w(TAG, "Error conectando al proxy: ${e.message}")
+                    try { sendSocksReply(out, 0x05) } catch (_: IOException) {}
+                    openSockets.remove(proxy)
+                    try { proxy.close() } catch (_: IOException) {}
+                    return
+                } finally {
+                    // Cerrar SIEMPRE el socket del proxy. Antes se quedaba
+                    // abierto tras cada conexión completada y se acumulaban
+                    // descriptores hasta agotar los recursos del proceso.
+                    openSockets.remove(proxy)
+                    try { proxy.close() } catch (_: IOException) {}
+                }
+            }
+
+        } catch (e: IOException) {
+            L.w(TAG, "Error atendiendo cliente", e)
+        } finally {
+            openSockets.remove(client)
+            try { client.close() } catch (_: IOException) {}
+            if (counted) {
+                ProxyStatus.activeConnections.decrementAndGet()
+            }
+        }
+    }
+
+    @Throws(IOException::class)
+    private fun sendSocksReply(out: OutputStream, rep: Int) {
+        out.write(
+            byteArrayOf(
+                0x05, rep.toByte(), 0x00, 0x01,
+                0x00, 0x00, 0x00, 0x00,
+                0x00, 0x00
+            )
+        )
+        out.flush()
+    }
+
+    @Throws(IOException::class)
+    private fun readFully(input: InputStream, buf: ByteArray): Boolean {
+        var off = 0
+        while (off < buf.size) {
+            val n = input.read(buf, off, buf.size - off)
+            if (n < 0) return false
+            off += n
+        }
+        return true
+    }
+
+    @Throws(IOException::class)
+    private fun readLine(input: InputStream): String? {
+        val sb = StringBuilder()
+        var c: Int
+        while (input.read().also { c = it } != -1) {
+            if (c == '\n'.code) break
+            if (c != '\r'.code) sb.append(c.toChar())
+            if (sb.length > 8192) break
+        }
+        if (c == -1 && sb.isEmpty()) return null
+        return sb.toString()
+    }
+
+    /** Copia bytes hasta EOF. No cierra sockets: eso lo hace handleClient. */
+    private fun pipe(src: InputStream, dst: OutputStream, isDownstream: Boolean) {
+        // Buffer más grande y flush coalescido: no hacemos flush en cada write.
+        // Se hace flush cada 20ms o cuando el buffer alcanza 16KB, lo primero.
+        val buf = ByteArray(32768)
+        try {
+            var lastFlush = System.currentTimeMillis()
+            var pending = 0
+            while (true) {
+                val n = src.read(buf)
+                if (n == -1) break
+                dst.write(buf, 0, n)
+                pending += n
+                val now = System.currentTimeMillis()
+                if (now - lastFlush >= 20 || pending >= 16384) {
+                    dst.flush()
+                    lastFlush = now
+                    pending = 0
+                }
+                if (isDownstream) {
+                    ProxyStatus.bytesReceived.addAndGet(n.toLong())
+                } else {
+                    ProxyStatus.bytesSent.addAndGet(n.toLong())
+                }
+            }
+            dst.flush()
+        } catch (_: IOException) {
+            // normal al cerrar la conexión
+        }
+    }
+}
