@@ -60,6 +60,13 @@ class Socks5HttpBridge(
         }
     )
 
+    /** IPs de hosts UPR resueltos hoy, con caducidad para no fijarlos para siempre. */
+    private val uprIpCache: MutableMap<String, Pair<String, Long>> = Collections.synchronizedMap(
+        object : LinkedHashMap<String, Pair<String, Long>>(64, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<String, Long>>?): Boolean = size > 256
+        }
+    )
+
     private fun isIpLiteral(s: String?): Boolean {
         if (s.isNullOrEmpty()) return false
         for (i in s.indices) {
@@ -136,8 +143,12 @@ class Socks5HttpBridge(
         val octets = parseIpv4(h) ?: return false
         if (isPrivateIpv4(octets)) return true
 
-        val cached = reverseDnsCache[h]?.lowercase(Locale.US)?.trim()?.trimEnd('.')
-        return cached != null && isUprHostname(cached)
+        val entry = uprIpCache[h] ?: return false
+        if (entry.second < System.currentTimeMillis()) {
+            uprIpCache.remove(h)
+            return false
+        }
+        return isUprHostname(entry.first)
     }
 
     /** Registra los primeros bytes de la respuesta para diagnosticar fallos UPR. */
@@ -155,16 +166,22 @@ class Socks5HttpBridge(
 
         override fun read(b: ByteArray, off: Int, len: Int): Int {
             val n = delegate.read(b, off, len)
-            if (n > 0) logFirst(b.copyOfRange(off, off + minOf(n, 200)))
+            if (n > 0 && !logged) logFirst(b.copyOfRange(off, off + minOf(n, 200)))
             return n
+        }
+
+        override fun close() {
+            delegate.close()
         }
 
         private fun logFirst(bytes: ByteArray) {
             if (logged) return
             logged = true
-            val text = String(bytes, StandardCharsets.ISO_8859_1)
-                .replace("\r", "\\r")
-                .replace("\n", "\\n")
+            val raw = String(bytes, StandardCharsets.ISO_8859_1)
+            val redacted = Regex(
+                "(?i)(set-cookie|authorization|proxy-authorization)\\s*:[^\\r\\n]*"
+            ).replace(raw) { "${it.groupValues[1]}: <redacted>" }
+            val text = redacted.replace("\r", "\\r").replace("\n", "\\n")
             L.i(TAG, "Respuesta directa UPR de $host: $text")
         }
     }
@@ -320,10 +337,10 @@ class Socks5HttpBridge(
                         sendSocksReply(out, 0x05)
                         return
                     }
-                    if (resolvedIp != null && parseIpv4(host.lowercase(Locale.US)) == null) {
-                        reverseDnsCache[resolvedIp] = host
-                    }
                     target.connect(addr, CONNECT_TIMEOUT_MS)
+                    if (resolvedIp != null && parseIpv4(host.lowercase(Locale.US)) == null) {
+                        uprIpCache[resolvedIp] = host to (System.currentTimeMillis() + 10 * 60 * 1000L)
+                    }
                     sendSocksReply(out, 0x00)
                     counted = true
                     val targetIn = if (destPort == 80) {
