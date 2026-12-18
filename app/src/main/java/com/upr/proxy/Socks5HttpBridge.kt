@@ -4,6 +4,7 @@ import android.util.Base64
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -151,38 +152,51 @@ class Socks5HttpBridge(
         return isUprHostname(entry.first)
     }
 
-    /** Registra los primeros bytes de la respuesta para diagnosticar fallos UPR. */
+    /** Registra los primeros 1024 bytes de una dirección para diagnosticar fallos UPR. */
     private inner class FirstBytesLogger(
-        private val host: String,
+        private val label: String,
         private val delegate: InputStream,
     ) : InputStream() {
-        private var logged = false
+        private val buffer = ByteArray(1024)
+        private var size = 0
+        private var emitted = false
 
         override fun read(): Int {
             val b = delegate.read()
-            if (b >= 0) logFirst(byteArrayOf(b.toByte()))
+            if (b >= 0) capture(byteArrayOf(b.toByte()), 0, 1)
             return b
         }
 
         override fun read(b: ByteArray, off: Int, len: Int): Int {
             val n = delegate.read(b, off, len)
-            if (n > 0 && !logged) logFirst(b.copyOfRange(off, off + minOf(n, 200)))
+            if (n > 0) capture(b, off, n)
             return n
         }
 
         override fun close() {
+            emit()
             delegate.close()
         }
 
-        private fun logFirst(bytes: ByteArray) {
-            if (logged) return
-            logged = true
-            val raw = String(bytes, StandardCharsets.ISO_8859_1)
+        private fun capture(src: ByteArray, off: Int, len: Int) {
+            if (emitted) return
+            val n = minOf(len, buffer.size - size)
+            if (n > 0) {
+                System.arraycopy(src, off, buffer, size, n)
+                size += n
+            }
+            emit()
+        }
+
+        private fun emit() {
+            if (emitted || size == 0) return
+            emitted = true
+            val raw = String(buffer, 0, size, StandardCharsets.ISO_8859_1)
             val redacted = Regex(
-                "(?i)(set-cookie|authorization|proxy-authorization)\\s*:[^\\r\\n]*"
+                "(?i)(set-cookie|authorization|proxy-authorization|cookie)\\s*:[^\\r\\n]*"
             ).replace(raw) { "${it.groupValues[1]}: <redacted>" }
             val text = redacted.replace("\r", "\\r").replace("\n", "\\n")
-            L.i(TAG, "Respuesta directa UPR de $host: $text")
+            L.i(TAG, "$label: $text")
         }
     }
 
@@ -327,10 +341,13 @@ class Socks5HttpBridge(
                     target.keepAlive = true
                     val addr = InetSocketAddress(host, destPort)
                     val resolvedIp = addr.address?.hostAddress
+                    val allIps = runCatching {
+                        InetAddress.getAllByName(host).joinToString(",") { it.hostAddress ?: "?" }
+                    }.getOrNull()
                     L.i(
                         TAG,
                         "Salida directa UPR → $host:$destPort → " +
-                            (resolvedIp ?: "sin resolver")
+                            (allIps ?: resolvedIp ?: "sin resolver")
                     )
                     if (addr.isUnresolved) {
                         L.w(TAG, "DNS no resuelve $host; salida directa cancelada")
@@ -344,13 +361,18 @@ class Socks5HttpBridge(
                     sendSocksReply(out, 0x00)
                     counted = true
                     val targetIn = if (destPort == 80) {
-                        FirstBytesLogger(host, target.getInputStream())
+                        FirstBytesLogger("Respuesta directa UPR de $host", target.getInputStream())
                     } else {
                         target.getInputStream()
                     }
+                    val clientIn = if (destPort == 80) {
+                        FirstBytesLogger("Petición directa UPR de $host", input)
+                    } else {
+                        input
+                    }
                     relay(
                         client,
-                        input,
+                        clientIn,
                         out,
                         target,
                         targetIn,
