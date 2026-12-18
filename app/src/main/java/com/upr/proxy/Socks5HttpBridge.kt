@@ -10,6 +10,7 @@ import java.net.Socket
 import java.nio.charset.StandardCharsets
 import java.util.Collections
 import java.util.LinkedHashMap
+import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -94,6 +95,29 @@ class Socks5HttpBridge(
 
         reverseDnsCache[ipOrHost] = ipOrHost
         return ipOrHost
+    }
+
+    /**
+     * Destinos de la red interna de la UPR salen directamente por la WiFi:
+     * el proxy corporativo solo alcanza Internet, no la intranet.
+     * La app está excluida de la VPN, así que este socket no entra en el túnel.
+     */
+    private fun isDirectUprTarget(host: String?): Boolean {
+        if (host.isNullOrEmpty()) return false
+        val h = host.lowercase(Locale.US).trim().trimEnd('.')
+        if (h == "upr.edu.cu" || h.endsWith(".upr.edu.cu")) return true
+
+        val parts = h.split('.')
+        if (parts.size != 4) return false
+        val octets = IntArray(4)
+        for (i in 0..3) {
+            val part = parts[i]
+            if (part.isEmpty() || part.length > 3) return false
+            val value = part.toIntOrNull() ?: return false
+            if (value < 0 || value > 255) return false
+            octets[i] = value
+        }
+        return octets[0] == 10 && octets[1] == 2
     }
 
     @Throws(IOException::class)
@@ -226,6 +250,37 @@ class Socks5HttpBridge(
             if (!readFully(input, portBuf)) return
             val destPort = ((portBuf[0].toInt() and 0xFF) shl 8) or (portBuf[1].toInt() and 0xFF)
 
+            // Intranet UPR: el proxy corporativo no alcanza estas direcciones.
+            if (isDirectUprTarget(host)) {
+                L.i(TAG, "Salida directa UPR → $host:$destPort")
+                val target = Socket()
+                openSockets.add(target)
+                try {
+                    target.sendBufferSize = 131072
+                    target.receiveBufferSize = 131072
+                    target.tcpNoDelay = true
+                    target.keepAlive = true
+                    val addr = InetSocketAddress(host, destPort)
+                    if (addr.isUnresolved) {
+                        L.w(TAG, "DNS no resuelve $host; salida directa cancelada")
+                        sendSocksReply(out, 0x05)
+                        return
+                    }
+                    target.connect(addr, CONNECT_TIMEOUT_MS)
+                    sendSocksReply(out, 0x00)
+                    counted = true
+                    relay(client, input, out, target, target.getInputStream(), target.getOutputStream())
+                } catch (e: IOException) {
+                    L.w(TAG, "Error conectando directo a $host:$destPort: ${e.message}")
+                    try { sendSocksReply(out, 0x05) } catch (_: IOException) {}
+                    return
+                } finally {
+                    openSockets.remove(target)
+                    try { target.close() } catch (_: IOException) {}
+                }
+                return
+            }
+
             // Reverse DNS se hace solo en retry 403 (ver abajo)
 
             // L.d(TAG, "CONNECT → " + host + ":" + destPort);
@@ -330,47 +385,8 @@ class Socks5HttpBridge(
 
                     // L.i(TAG, "✅ Proxy aceptó CONNECT → " + host + ":" + destPort);
                     sendSocksReply(out, 0x00)
-
-                    // A partir de aquí la conexión puede estar idle mucho
-                    // tiempo (WebSockets, descargas): quitamos el timeout de
-                    // lectura para no cortar conexiones legítimas.
-                    client.soTimeout = 0
-                    proxy.soTimeout = 0
-
-                    ProxyStatus.activeConnections.incrementAndGet()
-                    ProxyStatus.totalConnections.incrementAndGet()
                     counted = true
-
-                    // Tubería bidireccional EN PARALELO.
-                    // Los dos pipes DEBEN correr en hilos separados.
-                    val fClient = client
-                    val fProxy = proxy
-
-                    val upPipe = Thread({
-                        try {
-                            pipe(input, pOut, false)
-                        } finally {
-                            try { fProxy.shutdownOutput() } catch (_: Exception) {}
-                        }
-                    }, "socks-up")
-
-                    val downPipe = Thread({
-                        try {
-                            pipe(pIn, out, true)
-                        } finally {
-                            try { fClient.shutdownOutput() } catch (_: Exception) {}
-                        }
-                    }, "socks-down")
-
-                    upPipe.start()
-                    downPipe.start()
-                    try {
-                        upPipe.join()
-                        downPipe.join()
-                    } catch (_: InterruptedException) {
-                        Thread.currentThread().interrupt()
-                    }
-
+                    relay(client, input, out, proxy, pIn, pOut)
                     conectado = true
 
                 } catch (e: IOException) {
@@ -396,6 +412,55 @@ class Socks5HttpBridge(
             if (counted) {
                 ProxyStatus.activeConnections.decrementAndGet()
             }
+        }
+    }
+
+    /** Tubería común para salida por proxy y salida directa UPR. */
+    private fun relay(
+        client: Socket,
+        input: InputStream,
+        out: OutputStream,
+        target: Socket,
+        targetIn: InputStream,
+        targetOut: OutputStream,
+    ) {
+        ProxyStatus.activeConnections.incrementAndGet()
+        ProxyStatus.totalConnections.incrementAndGet()
+
+        // A partir de aquí la conexión puede estar idle mucho
+        // tiempo (WebSockets, descargas): quitamos el timeout de
+        // lectura para no cortar conexiones legítimas.
+        runCatching { client.soTimeout = 0 }
+        runCatching { target.soTimeout = 0 }
+
+        // Tubería bidireccional EN PARALELO.
+        // Los dos pipes DEBEN correr en hilos separados.
+        val fClient = client
+        val fTarget = target
+
+        val upPipe = Thread({
+            try {
+                pipe(input, targetOut, false)
+            } finally {
+                try { fTarget.shutdownOutput() } catch (_: Exception) {}
+            }
+        }, "socks-up")
+
+        val downPipe = Thread({
+            try {
+                pipe(targetIn, out, true)
+            } finally {
+                try { fClient.shutdownOutput() } catch (_: Exception) {}
+            }
+        }, "socks-down")
+
+        upPipe.start()
+        downPipe.start()
+        try {
+            upPipe.join()
+            downPipe.join()
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
         }
     }
 
