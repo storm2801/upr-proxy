@@ -1,81 +1,179 @@
-# Contribuir
+# Contribuir a UPR Proxy
 
-Gracias por querer mejorar UPR Proxy. Esta guía resume el flujo y las reglas del repositorio.
+Gracias por ayudar con **UPR Proxy**. Este proyecto es la aplicación Android de
+la Universidad de Pinar del Río, escrita en **Kotlin** con recursos XML y
+Material 3. Comparte identidad visual y flujo de trabajo con
+[UPR Proxy Desktop](https://github.com/storm2801/upr-proxy-desktop).
 
-## Antes de empezar
-
-- Busca un issue existente antes de abrir uno nuevo.
-- Para fallos de seguridad, **no uses issues públicos**: sigue [SECURITY.md](SECURITY.md).
-- Las ideas y cambios grandes conviene hablarlos primero en un issue.
-
-## Entorno
-
-Requisitos: **JDK 17** y **Android SDK 34**.
-
-```bash
-git clone https://github.com/storm2801/upr-proxy.git
-cd upr-proxy
-./gradlew assembleRelease
-```
-
-El APK se genera en `app/build/outputs/apk/release/`.
-
-## Flujo de trabajo
-
-1. Haz un fork del repositorio.
-2. Crea una rama desde `develop`:
-
-   ```bash
-   git checkout develop
-   git pull origin develop
-   git checkout -b feature/mi-funcion
-   ```
-
-3. Usa nombres de rama descriptivos: `feature/...`, `fix/...` o `docs/...`.
-4. Escribe commits con [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/):
-
-   | Tipo | Uso |
-   |---|---|
-   | `feat:` | Nueva función |
-   | `fix:` | Corrección |
-   | `docs:` | Documentación |
-   | `refactor:` | Reorganización sin cambiar comportamiento |
-   | `perf:` | Mejora de rendimiento |
-   | `test:` | Pruebas |
-   | `chore:` | Mantenimiento |
-
-5. Abre un pull request hacia `develop`.
-
-## Reglas del proyecto
-
-- No subas credenciales, keystores ni datos personales.
-- Mantén la compatibilidad con **Android 8.0** o superior.
-- Respeta la estructura y el estilo del código existente.
-- Un PR debe resolver un tema concreto. Evita mezclar cambios no relacionados.
-- Actualiza `CHANGELOG.md` si el cambio es visible para el usuario.
-- Actualiza la documentación afectada (`README.md`, `docs/`).
-
-## Pull requests
-
-Antes de enviar un PR, comprueba que:
-
-- [ ] El proyecto compila con `./gradlew assembleRelease`.
-- [ ] Probaste el cambio en un dispositivo o emulador.
-- [ ] No añadiste secretos ni archivos generados.
-- [ ] La documentación y el `CHANGELOG.md` están al día.
-- [ ] Los commits siguen Conventional Commits.
-
-La plantilla del PR incluye una lista más detallada.
-
-## Reportar bugs
-
-Usa la plantilla de issue e incluye:
-
-- Versión de la app.
-- Modelo y versión de Android.
-- Pasos para reproducir el fallo.
-- Logs relevantes, sin datos sensibles.
+- Repositorio Android y APK (este): `storm2801/upr-proxy`.
+- Aplicación de escritorio: [`storm2801/upr-proxy-desktop`](https://github.com/storm2801/upr-proxy-desktop).
+- Arquitectura y componentes: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Código de conducta
 
-Al participar aceptas el [Código de conducta](CODE_OF_CONDUCT.md).
+Sé respetuoso y constructivo. Se aceptan críticas técnicas, no ataques
+personales, discriminación ni acoso. Los mantenedores pueden moderar issues,
+comentarios y PRs para mantener un espacio colaborativo.
+
+## Cómo empezar
+
+### Requisitos
+
+- **JDK 17** (Temurin recomendado).
+- **Android SDK 34**: `platforms;android-34` y `build-tools;34.0.0`.
+- Un dispositivo o emulador Android 8.0 (API 26) o superior para pruebas de
+  interfaz.
+- No se necesita keystore para compilar en debug.
+
+### Preparar el entorno
+
+```sh
+git clone https://github.com/storm2801/upr-proxy.git
+cd upr-proxy
+echo "sdk.dir=$ANDROID_HOME" > local.properties
+./gradlew assembleDebug
+```
+
+El APK debug queda en `app/build/outputs/apk/debug/app-debug.apk`. Para
+instalarlo en un dispositivo o emulador conectado:
+
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+La guía ampliada de SDK en Linux está en [`docs/SETUP.md`](docs/SETUP.md).
+
+## Flujo de trabajo
+
+1. Revisa los issues y PRs abiertos antes de tocar archivos compartidos.
+2. Abre un issue o comenta en el PR existente si el cambio es grande o afecta
+   a varias pantallas.
+3. Crea una rama desde `main`. Una tarea por rama.
+4. Usa mensajes de commit claros con estilo
+   [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/): por
+   ejemplo `fix(intranet): ...`, `feat(ui): ...`, `docs: ...`,
+   `chore(release): ...`.
+5. Ejecuta las comprobaciones locales antes de abrir el PR.
+6. Explica en el PR el problema, el cambio, las pantallas afectadas y cómo lo
+   probaste. Adjunta capturas si cambia la interfaz.
+
+### Ramas
+
+- `main` es la rama estable. Los cambios entran por PR; no se trabaja
+  directamente en ella salvo documentación o releases.
+- `feat/*`, `fix/*`, `docs/*` y `release/*` son ramas de trabajo.
+- No reescribas historia publicada ni hagas `push --force` sobre `main` ni
+  ramas de otras personas. No borres ramas, worktrees ni archivos de otros.
+
+## Guía de estilo y arquitectura
+
+- **Lógica en Kotlin, UI en XML:** mantén la lógica de VPN, red y
+  actualizaciones separada de las pantallas. Las actividades solo leen estado,
+  actualizan vistas y disparan acciones.
+- **Núcleo sin UI:** `Socks5HttpBridge`, `ProxyForwarder`, `TestConnection`,
+  `UpdateChecker` y `SecurePrefs` no deben depender de vistas ni actividades.
+- **No toques la red del usuario en pruebas:** la VPN, las rutas, el llavero,
+  las preferencias reales y el keystore histórico no se modifican para «hacer
+  pasar» una prueba.
+- **Formato y lints:** Kotlin con indentación de 4 espacios, recursos XML con
+  nombres en `snake_case` y sin colores hardcodeados nuevos en código si existe
+  un recurso en `colors.xml`.
+- **Interfaz:** mantén el diseño **bento oscuro**, la **paleta verde**, la
+  tipografía **Outfit** embebida y los textos en **español**. No incluyas
+  nombres personales en la interfaz ni en artefactos públicos.
+- **Animaciones:** deben ser ligeras y respetar preferencias del sistema. Los
+  orbes y el gráfico de actividad pausan sus animaciones al salir de pantalla.
+- **Mensajes de error:** claros para el usuario, en español y sin filtrar
+  credenciales.
+- **Logs:** solo en memoria, con buffer acotado; nunca escribas logs en disco ni
+  incluyas contraseñas o tokens.
+- **Compatibilidad:** no rompas Android 8.0+ ni las arquitecturas
+  `arm64-v8a` / `armeabi-v7a`.
+
+## Comprobaciones antes de un PR o release
+
+Desde la raíz del repositorio:
+
+```sh
+./gradlew assembleDebug
+./gradlew lintDebug
+./gradlew testDebugUnitTest
+```
+
+Además:
+
+- Verifica que la CI pase en `.github/workflows/build.yml`.
+- En cambios de interfaz, prueba la app en tu dispositivo o emulador y adjunta
+  captura si aplica. Usa datos de ejemplo, nunca credenciales reales.
+- Las credenciales reales van siempre a `EncryptedSharedPreferences`; nunca a
+  texto plano, logs, fixtures ni capturas.
+- No subas `keystore.properties`, `*.jks`, `*.keystore`, `local.properties`,
+  `*.apk`, `*.aab` ni `*.hprof`.
+- Actualiza `CHANGELOG.md` si el cambio es visible para el usuario.
+
+## Pruebas sin romper la configuración del equipo
+
+La app puede tocar la VPN del sistema, la red o las preferencias si se usa con
+credenciales reales. Para evitar dejar el equipo sin conexión:
+
+1. No cambies VPN, rutas, reglas de firewall ni configuración de red para
+   «hacer pasar» una prueba.
+2. Antes de probar, respalda y anota el SHA-256 de tus preferencias de la app y
+   el estado de la VPN del dispositivo/emulador.
+3. Usa un emulador desechable, un upstream simulado o datos de ejemplo en vez
+   de conectar contra la red real cuando sea posible.
+4. No uses el keystore histórico del mantenedor para pruebas locales: para
+   verificar la firma de release usa una copia local o un keystore de prueba.
+5. Al terminar, comprueba que no quedan procesos de prueba, VPN activas ni
+   cambios en la red del dispositivo.
+6. Nunca borres credenciales del llavero ni las preferencias reales durante una
+   prueba automática.
+
+Atajos útiles de depuración en emulador:
+
+- `adb shell input tap x y`: pulsa un botón por coordenadas.
+- `adb shell uiautomator dump /sdcard/ui.xml && adb shell cat /sdcard/ui.xml`:
+  consulta textos y `resource-id` visibles.
+- `adb shell am force-stop com.upr.proxy`: detiene la app tras una prueba.
+- `adb exec-out screencap -p > captura.png`: toma una captura sin credenciales
+  reales.
+
+## Releases
+
+- Las versiones se etiquetan como `vX.Y.Z` y se documentan en `CHANGELOG.md`
+  (formato Keep a Changelog).
+- `versionName` en `app/build.gradle` debe coincidir con la etiqueta y con
+  `version.json`.
+- Pasos de una release:
+  1. Actualizar `versionCode` (entero creciente) y `versionName` en
+     `app/build.gradle`.
+  2. Mover las notas de `[Unreleased]` a `[X.Y.Z] - fecha` en `CHANGELOG.md`.
+  3. Actualizar `version.json` (`versionCode`, `versionName`, `apkUrl`,
+     `changelog`, `mandatory`, `publishedAt`).
+  4. Actualizar referencias de versión en `README.md`, `README_EN.md` y la
+     plantilla de issue si aplica.
+  5. Fusionar el PR de release en `main` y crear/empujar la etiqueta `vX.Y.Z`
+     (debe coincidir con `versionName` de `app/build.gradle`).
+  6. El workflow `.github/workflows/release.yml` comprueba esa coincidencia,
+     firma el APK con los secretos del repositorio y publica la release con
+     `UPRProxy-<versión>.apk` y la variante de clave histórica si existe.
+  7. Verificar el APK publicado, el `versionCode` y la actualización desde la
+     app.
+- No mezcles etiquetas de Android con las de escritorio (`desktop-vX.Y.Z`).
+- No incluyas nombres personales en la interfaz ni en artefactos públicos.
+
+## Seguridad
+
+Si encuentras una vulnerabilidad, no publiques credenciales, tokens ni datos
+personales en un issue público. Usa el aviso privado de seguridad de GitHub del
+repositorio o contacta al mantenedor `@storm2801` con los pasos de reproducción.
+Los reportes de errores deben incluir versión, modelo, versión de Android,
+pasos y mensajes exactos, con credenciales y datos sensibles tachados. Más
+detalles en [`SECURITY.md`](SECURITY.md).
+
+## Colaboradores
+
+- **[@storm2801](https://github.com/storm2801)** — Héctor Manuel: idea,
+  desarrollo del núcleo, app Android, empaquetado y CI.
+- **[@m4rc3lex](https://github.com/m4rc3lex)** — Marcel: colaborador en
+  validación Linux y paridad con la app de escritorio.

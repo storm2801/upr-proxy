@@ -50,6 +50,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var txtStatusUptime: TextView
     private lateinit var txtVersion: TextView
     private lateinit var statusDot: View
+    private var statusOrb: StatusOrbView? = null
 
     private lateinit var prefs: SharedPreferences
     private var isConnected = false
@@ -140,6 +141,7 @@ class MainActivity : AppCompatActivity() {
         txtStatusUptime = findViewById(R.id.txtStatusUptime)
         txtVersion = findViewById(R.id.txtVersion)
         statusDot = findViewById(R.id.statusDot)
+        statusOrb = findViewById(R.id.statusOrb)
 
         prefs = SecurePrefs.get(this)
         SecurePrefs.migrateIfNeeded(this)
@@ -618,26 +620,32 @@ class MainActivity : AppCompatActivity() {
             else if (transitionTargetConnected) R.string.status_connecting else R.string.status_disconnecting
             btnToggle.isEnabled = false
             btnToggle.setText(label)
-            btnToggle.backgroundTintList = getColorStateList(if (transitionTargetConnected) R.color.olive else R.color.olive_dark)
+            btnToggle.backgroundTintList = getColorStateList(R.color.pine)
+            btnToggle.setTextColor(getColor(R.color.text))
             txtStatusTitle.setText(label)
             statusDot.background = dotDrawable(R.drawable.dot_orange)
+            statusOrb?.setState(StatusOrbView.State.BUSY)
             return
         }
 
         btnToggle.isEnabled = true
         if (isConnected) {
             btnToggle.setText(R.string.disconnect)
-            btnToggle.backgroundTintList = getColorStateList(R.color.olive_dark)
+            btnToggle.backgroundTintList = getColorStateList(R.color.ink_bg)
+            btnToggle.setTextColor(getColor(R.color.text))
             txtStatusTitle.setText(R.string.status_connected)
             statusDot.background = dotDrawable(R.drawable.dot_green)
+            statusOrb?.setState(StatusOrbView.State.CONNECTED)
             statusDot.animate().scaleX(1.4f).scaleY(1.4f).setDuration(400)
                 .withEndAction { statusDot.animate().scaleX(1f).scaleY(1f).setDuration(400).start() }
                 .start()
         } else {
             btnToggle.setText(R.string.connect)
             btnToggle.backgroundTintList = getColorStateList(R.color.olive)
+            btnToggle.setTextColor(getColor(R.color.rich_black))
             txtStatusTitle.setText(R.string.status_disconnected)
             statusDot.background = dotDrawable(R.drawable.dot_red)
+            statusOrb?.setState(StatusOrbView.State.IDLE)
             txtStatusServer.text = "—"
             txtStatusConnections.text = "0"
             txtStatusBytes.text = "0 B"

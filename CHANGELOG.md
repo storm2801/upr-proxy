@@ -5,6 +5,16 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Cambiado
+- **Nuevo estilo visual alineado con la app de escritorio**: fondo bento oscuro con degradados y halos verdes, tarjetas con bordes translúcidos, tipografía Outfit embebida y textos en español en todas las pantallas, diálogos y menú de desarrollador.
+- **Orbe de estado y gráfica de actividad**: la pantalla principal muestra un orbe animado (reposo, procesando, conectado) y una sparkline verde del tráfico reciente.
+- **Flujo de trabajo unificado**: `CONTRIBUTING.md` y la plantilla de PR siguen el modelo de la app de escritorio; CI (`build.yml`) y release (`release.yml`) quedaron separados y las etiquetas `v*` se validan contra `versionName`.
+
+### Corregido
+- **Permiso de vibración**: se declaró `VIBRATE` en el manifiesto para la vibración al activar el modo desarrollador.
+
 ## [2.0] - 2026-12-18
 
 ### Cambiado

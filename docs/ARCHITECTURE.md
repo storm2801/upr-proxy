@@ -20,6 +20,9 @@ La app crea una VPN local que captura todo el tráfico IP, lo pasa por un SOCKS5
 | `TestConnection` | CONNECT de prueba sin activar la VPN. |
 | `SecurePrefs` | Credenciales cifradas (AES-256-GCM). |
 | `UpdateChecker` | Consulta version.json en el repo público. |
+| `BentoBackdropView` | Fondo bento oscuro con degradados, halos verdes y cuadrícula tenue. |
+| `StatusOrbView` | Orbe animado de estado (reposo, procesando, conectado, error). |
+| `SparklineView` | Gráfica del tráfico reciente con la paleta verde de marca. |
 
 ## Flujo de conexión
 

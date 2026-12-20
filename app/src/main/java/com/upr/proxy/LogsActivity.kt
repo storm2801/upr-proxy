@@ -144,10 +144,10 @@ class LogsActivity : AppCompatActivity() {
             h.txt.text = LogBuffer.formatEntry(e)
             h.txt.setTextColor(
                 when (e.level) {
-                    'E' -> 0xFFD32F2F.toInt()
-                    'W' -> 0xFFF57C00.toInt()
-                    'I' -> 0xFF388E3C.toInt()
-                    else -> 0xFF37474F.toInt()
+                    'E' -> 0xFFFF6B5E.toInt()
+                    'W' -> 0xFFF5B86B.toInt()
+                    'I' -> 0xFF2CC295.toInt()
+                    else -> 0xFFAACBC4.toInt()
                 }
             )
         }

@@ -9,11 +9,11 @@ import android.graphics.Path
 import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.View
-import kotlin.math.max
 
 /**
  * Gráfica tipo sparkline que muestra la velocidad de los últimos 30 puntos.
- * Fondo con degradado verde y línea verde oscura.
+ * Mismo lenguaje visual que la app de escritorio: línea Caribbean Green y
+ * relleno verde translúcido sobre fondo oscuro.
  */
 class SparklineView @JvmOverloads constructor(
     context: Context,
@@ -24,18 +24,23 @@ class SparklineView @JvmOverloads constructor(
     private val speeds = FloatArray(POINTS)
     private var index = 0
     private var filled = 0
+    private val density = resources.displayMetrics.density
 
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#107530")
-        strokeWidth = 4f
+        color = Color.parseColor("#00DF81")
+        strokeWidth = 2.4f * density
         style = Paint.Style.STROKE
         strokeJoin = Paint.Join.ROUND
         strokeCap = Paint.Cap.ROUND
     }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#00DF81")
+        style = Paint.Style.FILL
+    }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#E5EFE9")
-        strokeWidth = 1.5f
+        color = Color.parseColor("#14F1F7F6")
+        strokeWidth = 1f * density
         style = Paint.Style.STROKE
     }
     private val linePath = Path()
@@ -61,12 +66,12 @@ class SparklineView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w == 0f || h == 0f) return
 
-        val padding = 6f
+        val padding = 4f * density
+        val bottom = h - padding
         val drawW = w - padding * 2
         val drawH = h - padding * 2
-        val bottom = h - padding
 
-        // Líneas guía
+        // Líneas guía tenues.
         canvas.drawLine(padding, bottom - drawH / 2, w - padding, bottom - drawH / 2, gridPaint)
         canvas.drawLine(padding, bottom, w - padding, bottom, gridPaint)
 
@@ -80,6 +85,8 @@ class SparklineView @JvmOverloads constructor(
         val stepX = drawW / (POINTS - 1)
         val startOffset = (POINTS - count) * stepX
 
+        var prevX = 0f
+        var prevY = 0f
         for (i in 0 until count) {
             val realIdx = (index - count + i + POINTS * 2) % POINTS
             val v = speeds[realIdx]
@@ -90,21 +97,25 @@ class SparklineView @JvmOverloads constructor(
                 fillPath.moveTo(x, bottom)
                 fillPath.lineTo(x, y)
             } else {
-                linePath.lineTo(x, y)
-                fillPath.lineTo(x, y)
+                val midX = (prevX + x) / 2f
+                linePath.cubicTo(midX, prevY, midX, y, x, y)
+                fillPath.cubicTo(midX, prevY, midX, y, x, y)
             }
+            prevX = x
+            prevY = y
         }
         val lastX = padding + startOffset + (count - 1) * stepX
         fillPath.lineTo(lastX, bottom)
         fillPath.close()
 
         fillPaint.shader = LinearGradient(
-            0f, 0f, 0f, bottom,
-            Color.parseColor("#809DC0A9"), Color.parseColor("#109DC0A9"),
+            0f, padding, 0f, bottom,
+            Color.parseColor("#4D00DF81"), Color.parseColor("#0000DF81"),
             Shader.TileMode.CLAMP,
         )
         canvas.drawPath(fillPath, fillPaint)
         canvas.drawPath(linePath, linePaint)
+        canvas.drawCircle(lastX, prevY, 2.6f * density, dotPaint)
     }
 
     companion object {

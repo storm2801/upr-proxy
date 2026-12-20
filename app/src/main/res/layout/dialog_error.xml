@@ -3,23 +3,24 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="24dp"
     android:background="@drawable/dialog_card_bg"
     android:elevation="8dp"
-    android:gravity="center_horizontal">
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="24dp">
 
     <FrameLayout
         android:layout_width="72dp"
         android:layout_height="72dp"
         android:background="@drawable/circle_error_bg">
+
         <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:layout_gravity="center"
+            android:contentDescription="error"
             android:src="@drawable/ic_error_notification"
-            app:tint="@color/white"
-            android:contentDescription="error"/>
+            app:tint="@color/text" />
     </FrameLayout>
 
     <TextView
@@ -27,44 +28,42 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="18dp"
+        android:fontFamily="@font/outfit_semibold"
+        android:gravity="center"
         android:text="No se puede conectar"
-        android:textStyle="bold"
+        android:textColor="@color/text"
         android:textSize="18sp"
-        android:textColor="@color/upr_green_dark"
-        android:gravity="center"/>
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/dialogMessage"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text=""
-        android:textSize="14sp"
-        android:textColor="@color/gray_text"
+        android:fontFamily="@font/outfit_regular"
         android:gravity="center"
-        android:lineSpacingExtra="3dp"/>
+        android:lineSpacingExtra="3dp"
+        android:text=""
+        android:textColor="@color/text_soft"
+        android:textSize="14sp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/dialogBtnPrimary"
+        style="@style/Widget.UPR.Button.Primary"
         android:layout_width="match_parent"
         android:layout_height="52dp"
         android:layout_marginTop="24dp"
         android:text="Entendido"
         android:textSize="14sp"
-        android:textStyle="bold"
-        app:cornerRadius="26dp"
-        android:backgroundTint="@color/upr_green"
-        android:textColor="@color/white"/>
+        app:cornerRadius="16dp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/dialogBtnSecondary"
-        style="@style/Widget.Material3.Button.TextButton"
+        style="@style/Widget.UPR.Button.Text"
         android:layout_width="match_parent"
         android:layout_height="44dp"
         android:layout_marginTop="4dp"
         android:text="Cancelar"
-        android:textSize="13sp"
-        android:textColor="@color/upr_green_soft"
-        android:visibility="gone"/>
+        android:visibility="gone" />
 
 </LinearLayout>
