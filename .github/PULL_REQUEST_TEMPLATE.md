@@ -1,53 +1,42 @@
-## 📝 Descripción
+## Resumen
 
-<!-- Describe brevemente qué cambios introduce este PR y por qué. -->
+Describe el problema y el cambio en 2-5 líneas.
 
-## 🔗 Issue relacionado
+## Tipo de cambio
 
-<!-- Si soluciona un issue, escribe "Closes #123" o "Fixes #123". -->
+- [ ] Corrección de error (`fix`)
+- [ ] Nueva función (`feat`)
+- [ ] Documentación (`docs`)
+- [ ] Release (`chore(release)`)
+- [ ] Refactor o mantenimiento (`refactor` / `chore`)
+- [ ] Interfaz (`style`)
 
-## 🎯 Tipo de cambio
+## Pantallas afectadas
 
-<!-- Marca lo que aplique con [x] -->
+- [ ] Principal / estado de conexión
+- [ ] Onboarding
+- [ ] Configuración del proxy
+- [ ] Login de intranet
+- [ ] Menú de desarrollador
+- [ ] Logs / diagnóstico
+- [ ] Diálogos de actualización o error
+- [ ] Núcleo VPN / red / preferencias
 
-- [ ] 🐛 Corrección de bug (`fix`)
-- [ ] ✨ Nueva funcionalidad (`feat`)
-- [ ] 📚 Documentación (`docs`)
-- [ ] ♻️ Refactorización (`refactor`)
-- [ ] 🎨 Cambio visual (`style`)
-- [ ] ⚡ Mejora de rendimiento (`perf`)
-- [ ] 🧪 Tests (`test`)
-- [ ] 🔧 Build / CI (`build` / `ci`)
-- [ ] 🧹 Mantenimiento (`chore`)
+## Pruebas realizadas
 
-## 🖼️ Capturas (si aplica)
+- [ ] `./gradlew assembleDebug`
+- [ ] `./gradlew lintDebug`
+- [ ] `./gradlew testDebugUnitTest`
+- [ ] Prueba manual en dispositivo o emulador (adjunta captura si aplica)
+- [ ] CI en verde
 
-<!-- Añade capturas de "antes" y "después" si es un cambio visual. -->
+## Seguridad y configuración
 
-| Antes | Después |
-|---|---|
-|      |         |
+- [ ] No incluí credenciales, tokens, keystores, datos personales ni logs de disco.
+- [ ] No cambié VPN, rutas, red, llavero ni preferencias reales durante las pruebas.
+- [ ] Las capturas usan datos de ejemplo, nunca credenciales reales.
+- [ ] Se mantienen los textos en español y el estilo bento oscuro con Outfit.
 
-## ✅ Checklist
+## Notas para revisión
 
-- [ ] El código compila localmente: `./gradlew assembleRelease`.
-- [ ] He probado los cambios en un dispositivo o emulador Android.
-- [ ] No he añadido credenciales ni secrets al repositorio.
-- [ ] He actualizado la documentación afectada (README, CHANGELOG,
-      docs/*).
-- [ ] He actualizado `CHANGELOG.md` si aplica.
-- [ ] Mis commits siguen la convención [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/).
-- [ ] He leído y acepto el [`CONTRIBUTING.md`](../CONTRIBUTING.md) y el
-      [`CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md).
-
-## 🧪 Cómo probar
-
-<!-- Explica los pasos para que un revisor reproduzca el cambio. -->
-
-1.
-2.
-3.
-
-## 📌 Notas adicionales
-
-<!-- Cualquier cosa que el revisor deba saber: limitaciones, dependencias, etc. -->
+Cualquier detalle sobre migraciones, compatibilidad o seguimiento.

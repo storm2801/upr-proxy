@@ -47,9 +47,10 @@ git clone https://github.com/storm2801/upr-proxy.git
 cd upr-proxy
 echo "sdk.dir=$ANDROID_HOME" > local.properties
 ./gradlew assembleDebug
+./gradlew lintDebug testDebugUnitTest
 ```
 
-APK en app/build/outputs/apk/debug/app-debug.apk.
+APK en `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## 4. Release firmado (opcional)
 

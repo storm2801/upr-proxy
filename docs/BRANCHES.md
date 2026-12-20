@@ -4,52 +4,66 @@
 
 | Rama | Uso |
 |---|---|
-| `main` | Versiones públicas estables |
-| `develop` | Integración continua |
-| `feature/*` | Una función por rama |
+| `main` | Versión estable; los cambios entran por PR |
+| `feat/*` | Una función por rama |
 | `fix/*` | Corrección puntual |
+| `docs/*` | Documentación |
+| `release/*` | Preparación de una release |
 
 ## Flujo
 
-```bash
-git checkout develop
-git pull origin develop
-git checkout -b feature/mi-funcion
-git add -A
-git commit -m "feat: nueva función"
-git push -u origin feature/mi-funcion
-```
+1. Crea una rama desde `main`:
 
-Abrir un PR hacia develop.
+   ```bash
+   git checkout main
+   git pull origin main
+   git checkout -b feat/mi-funcion
+   ```
+
+2. Haz el cambio y ejecuta las comprobaciones locales:
+
+   ```bash
+   ./gradlew assembleDebug lintDebug testDebugUnitTest
+   ```
+
+3. Escribe commits con [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/):
+
+   ```bash
+   git add -A
+   git commit -m "feat(ui): nuevo panel de estado"
+   git push -u origin feat/mi-funcion
+   ```
+
+4. Abre un PR hacia `main` usando la plantilla del repositorio.
+
+No se reescribe historia publicada ni se hace `push --force` sobre `main` ni
+sobre ramas de otras personas.
 
 ## Publicar una release
 
-```bash
-git checkout main
-git merge develop --no-edit
-git push origin main
+1. Actualiza `versionCode`, `versionName` en `app/build.gradle` y los campos de
+   `version.json`.
+2. Mueve las notas de `CHANGELOG.md` a `[X.Y.Z] - fecha`.
+3. Fusiona el PR de release en `main`.
+4. Crea y empuja la etiqueta `vX.Y.Z` (debe coincidir con `versionName`):
 
-sed -i "s/versionCode [0-9]*/versionCode 17/" app/build.gradle
-sed -i "s/versionName \\"[^\\"]*\\"/versionName \\"1.0.0-beta17\\"/" app/build.gradle
+   ```bash
+   git checkout main
+   git pull origin main
+   git tag -a vX.Y.Z -m "Release X.Y.Z"
+   git push origin vX.Y.Z
+   ```
 
-git add -A
-git commit -m "chore: bump a 1.0.0-beta17"
-git push origin main
-
-git tag -a v1.0.0-beta17 -m "Release 1.0.0-beta17"
-git push origin v1.0.0-beta17
-
-git checkout develop
-git merge main --no-edit
-git push origin develop
-```
+5. El workflow `.github/workflows/release.yml` compila, firma, genera
+   `SHA256SUMS.txt` y publica la release con los APK.
 
 ## Versionado
 
-Formato: MAJOR.MINOR.PATCH[-betaN|-rcN]
+Formato: `MAJOR.MINOR.PATCH[-betaN|-rcN]`
 
-- 1.0.0-betaN → Fase de pruebas
-- 1.0.0-rcN → Release candidate
-- 1.0.0 → Estable
-- 1.0.1 → Corrección
-- 1.1.0 → Nueva función
+- `1.0.0-betaN` → Fase de pruebas
+- `1.0.0-rcN` → Release candidate
+- `1.0.0` → Estable
+- `1.0.1` → Corrección
+- `1.1.0` → Nueva función
+- `2.0.0` → Cambio incompatible (por ejemplo, migración a Kotlin)

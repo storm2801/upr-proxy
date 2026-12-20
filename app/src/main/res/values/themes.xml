@@ -1,33 +1,64 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.UPRProxy" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">@color/upr_green</item>
-        <item name="colorPrimaryDark">@color/upr_green_dark</item>
-        <item name="colorOnPrimary">@color/white</item>
-        <item name="colorAccent">@color/upr_green_medium</item>
-        <item name="colorSecondary">@color/upr_green_soft</item>
-        <item name="colorOnSecondary">@color/white</item>
-        <item name="colorPrimaryContainer">@color/upr_green_bg</item>
-        <item name="colorOnPrimaryContainer">@color/upr_green_dark</item>
-        <item name="colorSecondaryContainer">@color/upr_green_bg</item>
-        <item name="colorOnSecondaryContainer">@color/upr_green_dark</item>
-        <item name="colorOutline">@color/upr_green_border</item>
-        <item name="colorSurfaceContainer">@color/upr_green_mist</item>
-        <item name="android:colorBackground">@color/gray_light</item>
-        <item name="colorSurface">@color/white</item>
-        <item name="colorOnSurface">@color/text_strong</item>
-        <item name="colorSurfaceVariant">@color/upr_green_bg</item>
-        <item name="colorOnSurfaceVariant">@color/upr_green_dark</item>
-        <item name="android:statusBarColor">@color/upr_green_deep</item>
-        <item name="android:navigationBarColor">@color/upr_green_deep</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
-        <item name="textInputStyle">@style/Widget.Material3.TextInputLayout.OutlinedBox</item>
+    <style name="Theme.UPRProxy" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/caribbean</item>
+        <item name="colorOnPrimary">@color/rich_black</item>
+        <item name="colorPrimaryContainer">@color/basil</item>
+        <item name="colorOnPrimaryContainer">@color/text</item>
+        <item name="colorSecondary">@color/meadow</item>
+        <item name="colorOnSecondary">@color/rich_black</item>
+        <item name="colorSecondaryContainer">@color/pine</item>
+        <item name="colorOnSecondaryContainer">@color/text</item>
+        <item name="colorTertiary">@color/meadow</item>
+        <item name="colorOnTertiary">@color/rich_black</item>
+        <item name="colorSurface">@color/card_mid</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="colorSurfaceVariant">@color/pine</item>
+        <item name="colorOnSurfaceVariant">@color/text_soft</item>
+        <item name="colorOutline">@color/border</item>
+        <item name="colorOutlineVariant">@color/border_soft</item>
+        <item name="colorError">@color/red</item>
+        <item name="colorOnError">@color/rich_black</item>
+        <item name="android:colorBackground">@color/window_mid</item>
+        <item name="android:windowBackground">@drawable/bg_main_gradient</item>
+        <item name="android:statusBarColor">@color/window_top</item>
+        <item name="android:navigationBarColor">@color/window_bottom</item>
+        <item name="android:windowLightStatusBar">@bool/is_light_theme</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/is_light_theme</item>
+        <item name="fontFamily">@font/outfit_regular</item>
+        <item name="android:fontFamily">@font/outfit_regular</item>
+        <item name="textInputStyle">@style/Widget.UPR.TextInput</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.UPR.Dialog</item>
+        <item name="android:alertDialogTheme">@style/ThemeOverlay.UPR.Dialog</item>
         <!-- Transiciones entre activities -->
         <item name="android:windowAnimationStyle">@style/ActivityAnimation</item>
     </style>
 
+    <style name="ThemeOverlay.UPR.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/modal_mid</item>
+        <item name="colorSurfaceContainerHigh">@color/modal_mid</item>
+        <item name="colorSurfaceContainer">@color/modal_mid</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="colorOnSurfaceVariant">@color/text_soft</item>
+        <item name="colorPrimary">@color/caribbean</item>
+        <item name="colorOnPrimary">@color/rich_black</item>
+        <item name="colorSecondary">@color/meadow</item>
+        <item name="colorOnSecondary">@color/rich_black</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text_soft</item>
+        <item name="android:fontFamily">@font/outfit_regular</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.UPR.DialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.UPR.DialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.UPR.DialogButton</item>
+    </style>
+
+    <style name="Widget.UPR.DialogButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">@color/accent_text</item>
+        <item name="android:fontFamily">@font/outfit_semibold</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
     <style name="Theme.UPRProxy.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/upr_green</item>
+        <item name="windowSplashScreenBackground">@color/window_top</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
         <item name="windowSplashScreenAnimationDuration">600</item>
         <item name="postSplashScreenTheme">@style/Theme.UPRProxy</item>
@@ -40,36 +71,174 @@
         <item name="android:activityCloseExitAnimation">@anim/slide_out_right</item>
     </style>
 
-    <!-- Botones suaves con la paleta verde de la UPR -->
+    <!-- Alias del botón contorneado anterior, ahora botón fantasma. -->
     <style name="Widget.UPR.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="android:textColor">@color/upr_green_dark</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.01</item>
-        <item name="strokeColor">@color/upr_green_border</item>
-        <item name="strokeWidth">1.5dp</item>
-        <item name="backgroundTint">@color/upr_green_mist</item>
-        <item name="cornerRadius">18dp</item>
-        <item name="iconTint">@color/upr_green</item>
-        <item name="iconSize">18dp</item>
-        <item name="iconPadding">8dp</item>
+        <item name="android:fontFamily">@font/outfit_semibold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="strokeColor">@color/ghost_border</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="backgroundTint">@color/ghost_bg</item>
+        <item name="rippleColor">@color/ghost_border</item>
+        <item name="cornerRadius">13dp</item>
+        <item name="iconTint">@color/text_soft</item>
+        <item name="iconSize">17dp</item>
+        <item name="iconPadding">7dp</item>
+        <item name="elevation">0dp</item>
     </style>
 
+    <!-- Botón principal: degradado verde de marca (Caribbean → Meadow) con texto oscuro. -->
     <style name="Widget.UPR.Button.Primary" parent="Widget.Material3.Button">
-        <item name="android:textColor">@color/white</item>
-        <item name="android:textSize">17sp</item>
+        <item name="android:textColor">@color/rich_black</item>
+        <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="backgroundTint">@color/upr_green</item>
-        <item name="cornerRadius">32dp</item>
-        <item name="iconTint">@color/white</item>
-        <item name="iconSize">22dp</item>
-        <item name="iconPadding">10dp</item>
+        <item name="android:fontFamily">@font/outfit_semibold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="backgroundTint">@color/caribbean</item>
+        <item name="rippleColor">#33021B1A</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="iconTint">@color/rich_black</item>
+        <item name="iconSize">20dp</item>
+        <item name="iconPadding">8dp</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- Botón fantasma: superficie translúcida con borde tenue. -->
+    <style name="Widget.UPR.Button.Ghost" parent="Widget.Material3.Button">
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/outfit_semibold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="backgroundTint">@color/ghost_bg</item>
+        <item name="strokeColor">@color/ghost_border</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">13dp</item>
+        <item name="rippleColor">@color/ghost_border</item>
+        <item name="iconTint">@color/text_soft</item>
+        <item name="iconSize">18dp</item>
+        <item name="iconPadding">7dp</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- Botón de acento: verde translúcido con texto menta. -->
+    <style name="Widget.UPR.Button.Accent" parent="Widget.Material3.Button">
+        <item name="android:textColor">@color/accent_text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/outfit_semibold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="backgroundTint">@color/accent_bg</item>
+        <item name="strokeColor">@color/accent_border</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">13dp</item>
+        <item name="rippleColor">@color/accent_border</item>
+        <item name="iconTint">@color/accent_text</item>
+        <item name="iconSize">18dp</item>
+        <item name="iconPadding">7dp</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- Botón de peligro: rojo suave sobre superficie oscura. -->
+    <style name="Widget.UPR.Button.Danger" parent="Widget.Material3.Button">
+        <item name="android:textColor">@color/red_soft</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/outfit_semibold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="backgroundTint">#1AFF6B5E</item>
+        <item name="strokeColor">#4DFF6B5E</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">13dp</item>
+        <item name="rippleColor">#33FF6B5E</item>
+        <item name="iconTint">@color/red_soft</item>
+        <item name="iconSize">18dp</item>
+        <item name="iconPadding">7dp</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- Botón de texto plano. -->
+    <style name="Widget.UPR.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">@color/text_soft</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/outfit_semibold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="rippleColor">@color/ghost_border</item>
+    </style>
+
+    <!-- Botón de icono circular/ghost. -->
+    <style name="Widget.UPR.Button.Icon" parent="Widget.Material3.Button.IconButton">
+        <item name="backgroundTint">@color/ghost_bg</item>
+        <item name="iconTint">@color/text</item>
+        <item name="rippleColor">@color/ghost_border</item>
+    </style>
+
+    <!-- Campo de texto oscuro con foco menta. -->
+    <style name="Widget.UPR.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/field</item>
+        <item name="boxStrokeColor">@color/input_box_stroke</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">1.5dp</item>
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="hintTextColor">@color/input_hint_color</item>
+        <item name="expandedHintEnabled">false</item>
+        <item name="endIconTint">@color/text_soft</item>
+        <item name="errorIconTint">@color/red</item>
+        <item name="android:textColorHint">@color/text_stone</item>
+    </style>
+
+    <!-- Chip de filtro oscuro. -->
+    <style name="Widget.UPR.Chip.Filter" parent="Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/chip_bg_color</item>
+        <item name="chipStrokeColor">@color/chip_stroke_color</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="android:textColor">@color/chip_text_color</item>
+        <item name="android:fontFamily">@font/outfit_medium</item>
+        <item name="android:textSize">12sp</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="chipIconVisible">false</item>
+        <item name="rippleColor">@color/ghost_border</item>
+        <item name="chipStartPadding">4dp</item>
+        <item name="chipEndPadding">4dp</item>
+        <item name="android:checked">false</item>
     </style>
 
     <style name="TextAppearance.UPR.SectionLabel" parent="TextAppearance.Material3.LabelSmall">
         <item name="android:textSize">10sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/outfit_semibold</item>
         <item name="android:letterSpacing">0.12</item>
-        <item name="android:textColor">@color/upr_green_soft</item>
+        <item name="android:textColor">@color/text_hint</item>
+    </style>
+
+    <style name="TextAppearance.UPR.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/outfit_semibold</item>
+        <item name="android:textColor">@color/text</item>
     </style>
 </resources>

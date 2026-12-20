@@ -23,11 +23,13 @@
 | **Automatic login** | If the captive portal is still pending, the app signs in to the intranet for you. |
 | **No manual proxy** | Leave the phone's WiFi settings alone. The VPN handles everything. |
 | **Signed updates** | The app verifies the APK signature before installing a new version. |
+| **Light and dark theme** | Switch between dark and light modes from the moon/sun button in the header, just like the desktop app. |
 
 ## Screenshot
 
 <div align="center">
-<img src="docs/screenshots/main-disconnected.png" alt="UPR Proxy main screen" width="300">
+<img src="docs/screenshots/main-disconnected.png" alt="UPR Proxy main screen in dark mode" width="300">
+<img src="docs/screenshots/main-light.png" alt="UPR Proxy main screen in light mode" width="300">
 </div>
 
 <p align="center"><sub>Connection state, traffic metrics and a direct link to the intranet on one screen.</sub></p>

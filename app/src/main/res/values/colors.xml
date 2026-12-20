@@ -1,28 +1,117 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="upr_green">#107530</color>
-    <color name="upr_green_dark">#105F2B</color>
-    <color name="upr_green_medium">#1E6F3A</color>
-    <color name="upr_green_light">#9DC0A9</color>
-    <color name="upr_green_soft">#4F8D64</color>
-    <color name="upr_green_bg">#D9E5DE</color>
+    <!-- Paleta principal (Green Future, misma que UPR Proxy Desktop) -->
+    <color name="rich_black">#021B1A</color>
+    <color name="dark_green">#032221</color>
+    <color name="bangladesh">#03624C</color>
+    <color name="meadow">#2CC295</color>
+    <color name="caribbean">#00DF81</color>
+    <color name="white">#F1F7F6</color>
 
-    <!-- Tonos derivados para el rediseño (misma paleta verde) -->
-    <color name="upr_green_bright">#16843A</color>
-    <color name="upr_green_deep">#0A5A25</color>
-    <color name="upr_green_mist">#EAF4EE</color>
-    <color name="upr_green_border">#CFE3D6</color>
-    <color name="text_strong">#17251B</color>
-    <color name="gray_border">#DDE8E0</color>
+    <!-- Tonos secundarios -->
+    <color name="pine">#06302B</color>
+    <color name="basil">#0B453A</color>
+    <color name="forest">#095E44</color>
+    <color name="frog">#17876D</color>
+    <color name="mint">#2FA98C</color>
+    <color name="stone">#748B86</color>
+    <color name="pistachio">#AACBC4</color>
 
-    <color name="olive">#107530</color>
-    <color name="olive_dark">#105F2B</color>
-    <color name="white">#FFFFFF</color>
-    <color name="card_crystal">#8CFFFFFF</color>
-    <color name="gray_light">#F2F6F3</color>
-    <color name="gray_text">#6B7C71</color>
+    <!-- Fondos (tema claro, equivalente a Theme.light de la app de escritorio) -->
+    <color name="window_top">#F7FBF9</color>
+    <color name="window_mid">#EFF7F4</color>
+    <color name="window_bottom">#E4EFEB</color>
+    <color name="card_top">#FFFFFF</color>
+    <color name="card_mid">#F8FBFA</color>
+    <color name="card_bottom">#EEF6F3</color>
+    <color name="hero_top">#FFFFFF</color>
+    <color name="hero_mid">#F7FBFA</color>
+    <color name="hero_bottom">#EDF6F2</color>
+    <color name="modal_top">#FFFFFF</color>
+    <color name="modal_mid">#F7FBFA</color>
+    <color name="modal_bottom">#EAF3EF</color>
+    <color name="panel">#FFFFFF</color>
+    <color name="panel_soft">#F3F9F6</color>
 
-    <color name="status_connected">#107530</color>
-    <color name="status_idle">#F5A623</color>
-    <color name="status_disconnected">#D32F2F</color>
+    <!-- Bordes -->
+    <color name="border">#1F0B453A</color>
+    <color name="border_soft">#100B453A</color>
+    <color name="border_strong">#260B453A</color>
+
+    <!-- Textos -->
+    <color name="text">#062E29</color>
+    <color name="text_soft">#41615A</color>
+    <color name="text_hint">#5F7D76</color>
+    <color name="text_stone">#748B86</color>
+    <color name="field_text">#24413B</color>
+    <color name="field">#122CC295</color>
+    <color name="chip_bg">@color/ghost_bg</color>
+    <color name="ok_soft">#0B7A5C</color>
+    <color name="focus">#0B8F68</color>
+    <color name="text_lit_soft">#D9021B1A</color>
+
+    <!-- Controles -->
+    <color name="hint">#5F7D76</color>
+    <color name="ghost_bg">#080B453A</color>
+    <color name="ghost_border">#260B453A</color>
+    <color name="box_border">#330B453A</color>
+    <color name="accent_bg">#1400B56A</color>
+    <color name="accent_border">#4000B56A</color>
+    <color name="accent_text">#0B7A5C</color>
+    <color name="ink_bg">#062E29</color>
+    <color name="ink_border">#260B453A</color>
+    <color name="ink_text">#F1F7F6</color>
+    <color name="track_soft">#140B453A</color>
+    <color name="track_off">#D7E6E1</color>
+    <color name="knob_off">#FFFFFF</color>
+
+    <!-- Insignias y estados -->
+    <color name="badge_bg">#1A00B56A</color>
+    <color name="badge_border">#3300B56A</color>
+    <color name="badge_text">#0B7A5C</color>
+    <color name="pill_bg">#080B453A</color>
+    <color name="pill_lit_bg">#1200DF81</color>
+    <color name="pill_lit_border">#6600B56A</color>
+    <color name="status_lit_text">#0B6B4F</color>
+    <color name="red">#FF6B5E</color>
+    <color name="red_deep">#D92D20</color>
+    <color name="red_soft">#B42318</color>
+    <color name="red_text">#B42318</color>
+    <color name="warn">#B45309</color>
+    <color name="overlay">#660B2A25</color>
+
+    <!-- Fondo, tarjeta hero y registros -->
+    <color name="grid_line">#0F0B453A</color>
+    <color name="hero_wave_a">#2000A86B</color>
+    <color name="hero_wave_a_fade">#0000A86B</color>
+    <color name="hero_wave_b">#1C2CC295</color>
+    <color name="hero_wave_b_fade">#002CC295</color>
+    <color name="hero_wave_line">#280B8F68</color>
+    <color name="hero_wave_line_soft">#140B8F68</color>
+    <color name="ring">#592CC295</color>
+    <color name="log_error">#B42318</color>
+    <color name="log_warn">#B45309</color>
+    <color name="log_info">#0B7A5C</color>
+
+    <!-- Alias heredados del tema anterior -->
+    <color name="upr_green">@color/meadow</color>
+    <color name="upr_green_dark">@color/text</color>
+    <color name="upr_green_medium">@color/meadow</color>
+    <color name="upr_green_light">@color/text_hint</color>
+    <color name="upr_green_soft">@color/text_soft</color>
+    <color name="upr_green_bg">@color/border</color>
+    <color name="upr_green_bright">@color/caribbean</color>
+    <color name="upr_green_deep">@color/pine</color>
+    <color name="upr_green_mist">@color/pine</color>
+    <color name="upr_green_border">@color/border</color>
+    <color name="text_strong">@color/text</color>
+    <color name="gray_border">@color/border</color>
+    <color name="olive">@color/caribbean</color>
+    <color name="olive_dark">@color/rich_black</color>
+    <color name="card_crystal">@color/dark_green</color>
+    <color name="gray_light">@color/window_mid</color>
+    <color name="gray_text">@color/text_hint</color>
+    <color name="status_connected">@color/caribbean</color>
+    <color name="status_idle">@color/meadow</color>
+    <color name="status_disconnected">@color/red</color>
 </resources>

@@ -17,8 +17,8 @@ android {
         applicationId "com.upr.proxy"
         minSdk 26
         targetSdk 34
-        versionCode 65
-        versionName "2.0"
+        versionCode 66
+        versionName "2.0.1"
 
         // Solo incluir las arquitecturas ARM (99% de los móviles modernos)
         ndk {
@@ -78,4 +78,6 @@ dependencies {
     implementation 'androidx.security:security-crypto:1.1.0-alpha06'
     implementation 'androidx.core:core-splashscreen:1.0.1'
     implementation files('libs/hevtunnel-1.0.1.aar')
+
+    testImplementation 'junit:junit:4.13.2'
 }

@@ -31,6 +31,10 @@
     <string name="config_subtitle">Credenciales de acceso a la red UPR</string>
     <string name="hero_badge">PROXY CORPORATIVO</string>
     <string name="open_intranet">Abrir intranet UPR</string>
+    <string name="open_intranet_short">Intranet UPR</string>
+    <string name="hero_subtitle">Tu tráfico sale por el proxy de la Universidad de Pinar del Río.</string>
+    <string name="theme_toggle_light">Cambiar a modo claro</string>
+    <string name="theme_toggle_dark">Cambiar a modo oscuro</string>
     <string name="wifi_settings">Configurar WiFi</string>
     <string name="network_activity">Actividad de red · últimos 30 s</string>
     <string name="status_section">Estado de la conexión</string>

@@ -5,7 +5,13 @@ Capturas usadas en los README del proyecto.
 | Archivo | Contenido |
 |---|---|
 | `logo.png` | Logo oficial de la app (864 × 864, fondo transparente) |
-| `main-disconnected.png` | Pantalla principal en estado desconectado |
+| `main-disconnected.png` | Pantalla principal en estado desconectado (tema oscuro) |
+| `main-light.png` | Pantalla principal en estado desconectado (tema claro) |
+| `onboarding.png` | Primera pantalla de bienvenida |
+| `logs.png` | Logs del sistema en tema oscuro |
+| `logs-light.png` | Logs del sistema en tema claro |
+| `dev-menu.png` | Menú de desarrollador en tema oscuro |
+| `dev-menu-light.png` | Menú de desarrollador en tema claro |
 
 ## Recomendaciones
 
@@ -18,5 +24,5 @@ Capturas usadas en los README del proyecto.
 
 1. Instala la app en un dispositivo o emulador.
 2. Ajusta el estado que quieras mostrar.
-3. Captura con Power + Volume Down.
+3. Captura con Power + Volume Down o `adb exec-out screencap -p > captura.png`.
 4. Recorta los bordes del sistema si hace falta.

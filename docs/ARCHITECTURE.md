@@ -20,6 +20,12 @@ La app crea una VPN local que captura todo el tráfico IP, lo pasa por un SOCKS5
 | `TestConnection` | CONNECT de prueba sin activar la VPN. |
 | `SecurePrefs` | Credenciales cifradas (AES-256-GCM). |
 | `UpdateChecker` | Consulta version.json en el repo público. |
+| `BentoBackdropView` | Fondo bento con degradados, halos verdes en deriva lenta y cuadrícula tenue. |
+| `HeroBackdropView` | Fondo animado de la tarjeta hero: ondas, contornos, estado iluminado, error y onda de conexión. |
+| `StatusOrbView` | Orbe animado de estado (reposo, procesando, conectado, error) con pulso y fundido cruzado. |
+| `BusyBarView` | Barra indeterminada que aparece mientras se procesa una conexión. |
+| `SparklineView` | Gráfica del tráfico reciente con la paleta verde de marca. |
+| `ThemeController` / `UprApp` | Preferencia de tema claro/oscuro y aplicación del modo nocturno antes de abrir cada actividad. |
 
 ## Flujo de conexión
 

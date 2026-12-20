@@ -23,11 +23,13 @@
 | **Login automático** | Si el portal cautivo está pendiente, la app inicia sesión sola en la intranet. |
 | **Sin proxy manual** | No toques los ajustes de red del teléfono. La VPN se encarga de todo. |
 | **Actualizaciones firmadas** | La app verifica la firma del APK antes de instalar una versión nueva. |
+| **Tema claro y oscuro** | Cambia entre modo oscuro y claro desde el botón luna/sol de la cabecera, igual que en la app de escritorio. |
 
 ## Capturas
 
 <div align="center">
-<img src="docs/screenshots/main-disconnected.png" alt="Pantalla principal de UPR Proxy" width="300">
+<img src="docs/screenshots/main-disconnected.png" alt="Pantalla principal de UPR Proxy en modo oscuro" width="300">
+<img src="docs/screenshots/main-light.png" alt="Pantalla principal de UPR Proxy en modo claro" width="300">
 </div>
 
 <p align="center"><sub>Estado, métricas de tráfico y acceso directo a la intranet en una sola pantalla.</sub></p>

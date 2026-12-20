@@ -19,60 +19,51 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBackLogs"
-            style="@style/Widget.Material3.Button.IconButton"
+            style="@style/Widget.UPR.Button.Icon"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:contentDescription="Volver"
             android:backgroundTint="@android:color/transparent"
+            android:contentDescription="Volver"
             app:icon="@drawable/ic_arrow_back"
             app:iconSize="20dp"
-            app:iconTint="@color/white" />
+            app:iconTint="@color/text" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
             android:layout_weight="1"
+            android:fontFamily="@font/outfit_semibold"
             android:text="Logs del sistema"
-            android:textColor="@color/white"
+            android:textColor="@color/text"
             android:textSize="16sp"
             android:textStyle="bold" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCopy"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/Widget.UPR.Button.Ghost"
             android:layout_width="wrap_content"
             android:layout_height="38dp"
-            android:backgroundTint="#26FFFFFF"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
             android:minWidth="0dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
             android:text="Copiar"
-            android:textColor="@color/white"
             android:textSize="11sp"
-            app:cornerRadius="19dp"
             app:icon="@android:drawable/ic_menu_save"
-            app:iconSize="14dp"
-            app:iconTint="@color/white" />
+            app:iconPadding="5dp"
+            app:iconSize="14dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnClear"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/Widget.UPR.Button.Danger"
             android:layout_width="wrap_content"
             android:layout_height="38dp"
             android:layout_marginStart="6dp"
-            android:backgroundTint="#26FFFFFF"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
             android:minWidth="0dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
             android:text="Borrar"
-            android:textColor="@color/white"
-            android:textSize="11sp"
-            app:cornerRadius="19dp" />
+            android:textSize="11sp" />
     </LinearLayout>
 
     <!-- Chips de filtro por nivel -->
@@ -88,7 +79,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipAll"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.UPR.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:checked="true"
@@ -96,21 +87,21 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipInfo"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.UPR.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Info" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipWarn"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.UPR.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Avisos" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipError"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.UPR.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Errores" />
@@ -122,10 +113,11 @@
         android:layout_height="wrap_content"
         android:layout_margin="14dp"
         android:background="@drawable/dialog_card_bg"
+        android:fontFamily="@font/outfit_regular"
         android:gravity="center"
         android:padding="28dp"
         android:text="Aún no hay logs. Conecta la VPN para empezar a verlos."
-        android:textColor="@color/gray_text"
+        android:textColor="@color/text_soft"
         android:textSize="13sp" />
 
     <androidx.recyclerview.widget.RecyclerView
@@ -136,7 +128,7 @@
         android:layout_marginEnd="10dp"
         android:layout_marginBottom="10dp"
         android:layout_weight="1"
-        android:background="@drawable/dialog_card_bg"
+        android:background="@drawable/bg_log_panel"
         android:clipToPadding="false"
         android:padding="6dp"
         android:visibility="gone" />

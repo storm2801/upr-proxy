@@ -1,400 +1,349 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_main_gradient"
-    android:fillViewport="true">
+    android:layout_height="match_parent">
 
-    <LinearLayout
+    <com.upr.proxy.BentoBackdropView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:layout_height="match_parent" />
 
-        <!-- Cabecera -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingBottom="16dp">
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="24dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnBackDev"
-                style="@style/Widget.Material3.Button.IconButton"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:contentDescription="Volver"
-                android:backgroundTint="@color/upr_green_mist"
-                app:icon="@drawable/ic_arrow_back"
-                app:iconSize="20dp"
-                app:iconTint="@color/upr_green" />
-
-            <ImageView
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:layout_marginStart="8dp"
-                android:src="@drawable/logo"
-                android:contentDescription="logo"/>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:layout_marginStart="12dp">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Menú de desarrollador"
-                    android:textStyle="bold"
-                    android:textSize="17sp"
-                    android:textColor="@color/upr_green_dark"/>
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Herramientas técnicas UPR"
-                    android:textSize="11sp"
-                    android:textColor="@color/gray_text"/>
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Estado en vivo -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="2dp"
-            app:cardBackgroundColor="@color/white"
-            app:strokeColor="@color/upr_green_bg"
-            app:strokeWidth="1dp"
-            android:layout_marginBottom="16dp">
-
+            <!-- Cabecera -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingBottom="18dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnBackDev"
+                    style="@style/Widget.UPR.Button.Icon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:contentDescription="Volver"
+                    app:icon="@drawable/ic_arrow_back"
+                    app:iconSize="20dp"
+                    app:iconTint="@color/text" />
+
+                <FrameLayout
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_icon_badge">
+
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="logo"
+                        android:src="@drawable/logo"
+                        app:tint="@color/rich_black" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/outfit_semibold"
+                        android:text="Menú de desarrollador"
+                        android:textColor="@color/text"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/outfit_regular"
+                        android:text="Herramientas técnicas UPR"
+                        android:textColor="@color/text_hint"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Estado en vivo -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="18dp"
+                android:background="@drawable/bg_card_bento"
                 android:orientation="vertical"
                 android:padding="16dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ESTADO ACTUAL"
-                    android:textStyle="bold"
-                    android:textSize="10sp"
-                    android:textColor="@color/upr_green_soft"
+                    android:layout_marginBottom="10dp"
+                    android:fontFamily="@font/outfit_semibold"
                     android:letterSpacing="0.1"
-                    android:layout_marginBottom="10dp"/>
+                    android:text="ESTADO ACTUAL"
+                    android:textColor="@color/meadow"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/txtDevVpnState"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:fontFamily="@font/outfit_semibold"
                     android:text="VPN: desconectada"
-                    android:textStyle="bold"
-                    android:textSize="13sp"
-                    android:textColor="@color/upr_green_dark"/>
+                    android:textColor="@color/text"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/txtDevConns"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/outfit_regular"
                     android:text="Conexiones: 0"
-                    android:textSize="12sp"
-                    android:textColor="@color/gray_text"
-                    android:layout_marginTop="4dp"/>
+                    android:textColor="@color/text_soft"
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/txtDevBytes"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="@font/outfit_regular"
                     android:text="Datos: 0 B"
-                    android:textSize="12sp"
-                    android:textColor="@color/gray_text"
-                    android:layout_marginTop="2dp"/>
+                    android:textColor="@color/text_soft"
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/txtDevVersion"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="@font/outfit_regular"
                     android:text="Versión: —"
-                    android:textSize="12sp"
-                    android:textColor="@color/gray_text"
-                    android:layout_marginTop="2dp"/>
+                    android:textColor="@color/text_soft"
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/txtDevDevice"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="@font/outfit_regular"
                     android:text="Dispositivo: —"
-                    android:textSize="12sp"
-                    android:textColor="@color/gray_text"
-                    android:layout_marginTop="2dp"/>
+                    android:textColor="@color/text_soft"
+                    android:textSize="12sp" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
 
-        <!-- SERVIDOR PROXY -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="SERVIDOR PROXY"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:textColor="@color/upr_green_soft"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="6dp"
-            android:layout_marginStart="4dp"/>
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="2dp"
-            app:cardBackgroundColor="@color/white"
-            app:strokeColor="@color/upr_green_bg"
-            app:strokeWidth="1dp"
-            android:layout_marginBottom="18dp">
+            <!-- SERVIDOR PROXY -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginBottom="8dp"
+                android:fontFamily="@font/outfit_semibold"
+                android:letterSpacing="0.1"
+                android:text="SERVIDOR PROXY"
+                android:textColor="@color/text_hint"
+                android:textSize="10sp"
+                android:textStyle="bold" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:background="@drawable/bg_card_bento"
                 android:orientation="vertical"
                 android:padding="16dp">
 
                 <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    style="@style/Widget.UPR.TextInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Servidor"
-                    app:boxBackgroundColor="@color/white"
-                    app:boxCornerRadiusBottomEnd="12dp"
-                    app:boxCornerRadiusBottomStart="12dp"
-                    app:boxCornerRadiusTopEnd="12dp"
-                    app:boxCornerRadiusTopStart="12dp"
-                    app:boxStrokeColor="@color/input_box_stroke"
-                    app:boxStrokeWidth="1.5dp"
-                    app:boxStrokeWidthFocused="2dp"
-                    app:expandedHintEnabled="false"
-                    app:hintTextColor="@color/input_hint_color">
+                    android:hint="Servidor">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editDevServer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:fontFamily="@font/outfit_regular"
                         android:hint="proxy.upr.edu.cu"
                         android:importantForAutofill="no"
                         android:inputType="textUri"
                         android:saveEnabled="false"
-                        android:textColor="@color/text_strong"
-                        android:textColorHint="@color/upr_green_light"
+                        android:textColor="@color/text"
+                        android:textColorHint="@color/text_stone"
                         android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    style="@style/Widget.UPR.TextInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:hint="Puerto"
-                    app:boxBackgroundColor="@color/white"
-                    app:boxCornerRadiusBottomEnd="12dp"
-                    app:boxCornerRadiusBottomStart="12dp"
-                    app:boxCornerRadiusTopEnd="12dp"
-                    app:boxCornerRadiusTopStart="12dp"
-                    app:boxStrokeColor="@color/input_box_stroke"
-                    app:boxStrokeWidth="1.5dp"
-                    app:boxStrokeWidthFocused="2dp"
-                    app:expandedHintEnabled="false"
-                    app:hintTextColor="@color/input_hint_color">
+                    android:hint="Puerto">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editDevPort"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:fontFamily="@font/outfit_regular"
                         android:hint="8080"
                         android:importantForAutofill="no"
                         android:inputType="number"
                         android:saveEnabled="false"
-                        android:textColor="@color/text_strong"
-                        android:textColorHint="@color/upr_green_light"
+                        android:textColor="@color/text"
+                        android:textColorHint="@color/text_stone"
                         android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSaveProxy"
+                    style="@style/Widget.UPR.Button.Primary"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="14dp"
                     android:text="Guardar servidor"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="14dp"
-                    android:backgroundTint="@color/upr_green"
-                    android:textColor="@color/white"/>
+                    app:cornerRadius="14dp" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
 
-        <!-- ACTUALIZACIÓN -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="ACTUALIZACIÓN"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:textColor="@color/upr_green_soft"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="6dp"
-            android:layout_marginStart="4dp"/>
+            <!-- ACTUALIZACIÓN -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginBottom="8dp"
+                android:fontFamily="@font/outfit_semibold"
+                android:letterSpacing="0.1"
+                android:text="ACTUALIZACIÓN"
+                android:textColor="@color/text_hint"
+                android:textSize="10sp"
+                android:textStyle="bold" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCheckUpdates"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Buscar actualizaciones"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:cornerRadius="14dp"
-            android:backgroundTint="@color/upr_green"
-            android:textColor="@color/white"
-            android:layout_marginBottom="18dp"/>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCheckUpdates"
+                style="@style/Widget.UPR.Button.Ghost"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginBottom="20dp"
+                android:text="Buscar actualizaciones"
+                app:icon="@drawable/ic_update" />
 
-        <!-- DIAGNÓSTICO -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="DIAGNÓSTICO"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:textColor="@color/upr_green_soft"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="6dp"
-            android:layout_marginStart="4dp"/>
+            <!-- DIAGNÓSTICO -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginBottom="8dp"
+                android:fontFamily="@font/outfit_semibold"
+                android:letterSpacing="0.1"
+                android:text="DIAGNÓSTICO"
+                android:textColor="@color/text_hint"
+                android:textSize="10sp"
+                android:textStyle="bold" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnGenerateReport"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Generar reporte"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:cornerRadius="14dp"
-            android:backgroundTint="@color/upr_green"
-            android:textColor="@color/white"
-            android:layout_marginBottom="8dp"/>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGenerateReport"
+                style="@style/Widget.UPR.Button.Accent"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginBottom="8dp"
+                android:text="Generar reporte" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnViewLogs"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Ver logs en vivo"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:cornerRadius="14dp"
-            app:strokeColor="@color/upr_green"
-            app:strokeWidth="2dp"
-            android:backgroundTint="@color/white"
-            android:textColor="@color/upr_green_dark"
-            android:layout_marginBottom="8dp"/>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnViewLogs"
+                style="@style/Widget.UPR.Button.Ghost"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginBottom="8dp"
+                android:text="Ver logs en vivo" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTestConn"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Probar conexión al proxy"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:cornerRadius="14dp"
-            app:strokeColor="@color/upr_green"
-            app:strokeWidth="2dp"
-            android:backgroundTint="@color/white"
-            android:textColor="@color/upr_green_dark"
-            android:layout_marginBottom="8dp"/>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTestConn"
+                style="@style/Widget.UPR.Button.Ghost"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginBottom="20dp"
+                android:text="Probar conexión al proxy" />
 
-        
+            <!-- VPN -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginBottom="8dp"
+                android:fontFamily="@font/outfit_semibold"
+                android:letterSpacing="0.1"
+                android:text="VPN"
+                android:textColor="@color/text_hint"
+                android:textSize="10sp"
+                android:textStyle="bold" />
 
-        
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnForceReconnect"
+                style="@style/Widget.UPR.Button.Ghost"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginBottom="20dp"
+                android:text="Forzar reconexión" />
 
-        <!-- VPN -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="VPN"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:textColor="@color/upr_green_soft"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="6dp"
-            android:layout_marginStart="4dp"/>
+            <!-- DATOS -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginBottom="8dp"
+                android:fontFamily="@font/outfit_semibold"
+                android:letterSpacing="0.1"
+                android:text="DATOS"
+                android:textColor="@color/text_hint"
+                android:textSize="10sp"
+                android:textStyle="bold" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnForceReconnect"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Forzar reconexión"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:cornerRadius="14dp"
-            app:strokeColor="@color/upr_green"
-            app:strokeWidth="2dp"
-            android:backgroundTint="@color/white"
-            android:textColor="@color/upr_green_dark"
-            android:layout_marginBottom="18dp"/>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnResetOnboarding"
+                style="@style/Widget.UPR.Button.Ghost"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginBottom="8dp"
+                android:text="Volver a mostrar onboarding" />
 
-        <!-- DATOS -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="DATOS"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:textColor="@color/upr_green_soft"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="6dp"
-            android:layout_marginStart="4dp"/>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnResetPrefs"
+                style="@style/Widget.UPR.Button.Danger"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginBottom="20dp"
+                android:text="Borrar credenciales guardadas" />
 
-        
+            <!-- Salir -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExitDev"
+                style="@style/Widget.UPR.Button.Danger"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:text="Salir del modo desarrollador" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnResetOnboarding"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Volver a mostrar onboarding"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:cornerRadius="14dp"
-            app:strokeColor="@color/upr_green"
-            app:strokeWidth="2dp"
-            android:backgroundTint="@color/white"
-            android:textColor="@color/upr_green_dark"
-            android:layout_marginBottom="8dp"/>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnResetPrefs"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Borrar credenciales guardadas"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:cornerRadius="14dp"
-            app:strokeColor="#D32F2F"
-            app:strokeWidth="2dp"
-            android:backgroundTint="@color/white"
-            android:textColor="#D32F2F"
-            android:layout_marginBottom="22dp"/>
-
-        <!-- Salir -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnExitDev"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Salir del modo desarrollador"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:cornerRadius="14dp"
-            android:backgroundTint="#B71C1C"
-            android:textColor="@color/white"
-            android:layout_marginBottom="24dp"/>
-
-    </LinearLayout>
-</ScrollView>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>
