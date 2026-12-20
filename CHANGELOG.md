@@ -8,6 +8,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es
 ## [Unreleased]
 
 ### Cambiado
+- **Icono de la app**: el icono de lanzamiento y el logo de arranque usan ahora el mismo icono verde con estrella y ondas que la app de escritorio, con fondo adaptativo en degradado y variante monocroma.
 - **Nuevo estilo visual alineado con la app de escritorio**: fondo bento oscuro con degradados y halos verdes, tarjetas con bordes translúcidos, tipografía Outfit embebida y textos en español en todas las pantallas, diálogos y menú de desarrollador.
 - **Tema claro y oscuro**: botón luna/sol en la cabecera para alternar entre ambos temas, con preferencia guardada independiente del ajuste del sistema. La paleta clara replica `Theme.light` de la app de escritorio.
 - **Animaciones de escritorio**: halos del fondo que derivan lentamente, ondas y contornos de la tarjeta hero que se mueven (7 s y 9 s), pulso del orbe cada 5.2 s, transición de estado con fundido cruzado, brillo y onda de conexión, barra indeterminada al procesar y giro del icono luna/sol.
