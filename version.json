@@ -1,8 +1,8 @@
 {
-  "versionCode": 65,
-  "versionName": "2.0",
-  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.0/UPRProxy-2.0.apk",
-  "changelog": "v2.0: migración completa a Kotlin, acceso directo a la intranet UPR y compilación estable en Actions.",
+  "versionCode": 66,
+  "versionName": "2.0.1",
+  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.0.1/UPRProxy-2.0.1.apk",
+  "changelog": "v2.0.1: nuevo diseño bento al estilo de escritorio, tema claro y oscuro, animaciones, icono actualizado y flujo de trabajo unificado.",
   "mandatory": false,
-  "publishedAt": "2026-12-18"
+  "publishedAt": "2026-12-20"
 }

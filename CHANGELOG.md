@@ -5,7 +5,7 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
-## [Unreleased]
+## [2.0.1] - 2026-12-20
 
 ### Cambiado
 - **Icono de la app**: el icono de lanzamiento y el logo de arranque usan ahora el mismo icono verde con estrella y ondas que la app de escritorio, con fondo adaptativo en degradado y variante monocroma.
