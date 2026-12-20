@@ -5,10 +5,13 @@ Capturas usadas en los README del proyecto.
 | Archivo | Contenido |
 |---|---|
 | `logo.png` | Logo oficial de la app (864 × 864, fondo transparente) |
-| `main-disconnected.png` | Pantalla principal en estado desconectado |
+| `main-disconnected.png` | Pantalla principal en estado desconectado (tema oscuro) |
+| `main-light.png` | Pantalla principal en estado desconectado (tema claro) |
 | `onboarding.png` | Primera pantalla de bienvenida |
 | `logs.png` | Logs del sistema en tema oscuro |
-| `dev-menu.png` | Menú de desarrollador |
+| `logs-light.png` | Logs del sistema en tema claro |
+| `dev-menu.png` | Menú de desarrollador en tema oscuro |
+| `dev-menu-light.png` | Menú de desarrollador en tema claro |
 
 ## Recomendaciones
 

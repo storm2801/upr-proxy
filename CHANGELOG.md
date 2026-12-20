@@ -9,6 +9,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es
 
 ### Cambiado
 - **Nuevo estilo visual alineado con la app de escritorio**: fondo bento oscuro con degradados y halos verdes, tarjetas con bordes translúcidos, tipografía Outfit embebida y textos en español en todas las pantallas, diálogos y menú de desarrollador.
+- **Tema claro y oscuro**: botón luna/sol en la cabecera para alternar entre ambos temas, con preferencia guardada independiente del ajuste del sistema. La paleta clara replica `Theme.light` de la app de escritorio.
+- **Animaciones de escritorio**: halos del fondo que derivan lentamente, ondas y contornos de la tarjeta hero que se mueven (7 s y 9 s), pulso del orbe cada 5.2 s, transición de estado con fundido cruzado, brillo y onda de conexión, barra indeterminada al procesar y giro del icono luna/sol.
 - **Orbe de estado y gráfica de actividad**: la pantalla principal muestra un orbe animado (reposo, procesando, conectado) y una sparkline verde del tráfico reciente.
 - **Flujo de trabajo unificado**: `CONTRIBUTING.md` y la plantilla de PR siguen el modelo de la app de escritorio; CI (`build.yml`) y release (`release.yml`) quedaron separados y las etiquetas `v*` se validan contra `versionName`.
 

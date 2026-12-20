@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.UPRProxy" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.UPRProxy" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/caribbean</item>
         <item name="colorOnPrimary">@color/rich_black</item>
         <item name="colorPrimaryContainer">@color/basil</item>
@@ -22,8 +22,8 @@
         <item name="android:windowBackground">@drawable/bg_main_gradient</item>
         <item name="android:statusBarColor">@color/window_top</item>
         <item name="android:navigationBarColor">@color/window_bottom</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+        <item name="android:windowLightStatusBar">@bool/is_light_theme</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/is_light_theme</item>
         <item name="fontFamily">@font/outfit_regular</item>
         <item name="android:fontFamily">@font/outfit_regular</item>
         <item name="textInputStyle">@style/Widget.UPR.TextInput</item>
@@ -58,7 +58,7 @@
     </style>
 
     <style name="Theme.UPRProxy.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/rich_black</item>
+        <item name="windowSplashScreenBackground">@color/window_top</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
         <item name="windowSplashScreenAnimationDuration">600</item>
         <item name="postSplashScreenTheme">@style/Theme.UPRProxy</item>

@@ -86,36 +86,76 @@
                     android:textColor="@color/meadow"
                     android:textSize="9sp"
                     android:textStyle="bold" />
+
+                <FrameLayout
+                    android:id="@+id/btnTheme"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_theme_toggle"
+                    android:clickable="true"
+                    android:contentDescription="@string/theme_toggle_light"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackgroundBorderless">
+
+                    <ImageView
+                        android:id="@+id/iconMoon"
+                        android:layout_width="17dp"
+                        android:layout_height="17dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_moon"
+                        app:tint="@color/text_soft" />
+
+                    <ImageView
+                        android:id="@+id/iconSun"
+                        android:layout_width="17dp"
+                        android:layout_height="17dp"
+                        android:layout_gravity="center"
+                        android:alpha="0"
+                        android:contentDescription="@null"
+                        android:rotation="70"
+                        android:src="@drawable/ic_sun"
+                        app:tint="@color/accent_text" />
+                </FrameLayout>
             </LinearLayout>
 
             <!-- ============ TARJETA HERO DE ESTADO ============ -->
-            <LinearLayout
+            <FrameLayout
                 android:id="@+id/cardStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_hero_card"
-                android:orientation="vertical"
-                android:padding="18dp">
+                android:layout_marginTop="18dp">
+
+                <com.upr.proxy.HeroBackdropView
+                    android:id="@+id/heroBackdrop"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="18dp">
 
                 <com.upr.proxy.StatusOrbView
                     android:id="@+id/statusOrb"
-                    android:layout_width="150dp"
-                    android:layout_height="150dp"
-                    android:layout_gravity="center_horizontal" />
+                    android:layout_width="match_parent"
+                    android:layout_height="156dp" />
 
                 <LinearLayout
+                    android:id="@+id/statusPill"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="2dp"
                     android:background="@drawable/bg_status_pill"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingTop="7dp"
-                    android:paddingEnd="14dp"
-                    android:paddingBottom="7dp">
+                    android:paddingStart="14dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="8dp">
 
                     <View
                         android:id="@+id/statusDot"
@@ -131,11 +171,12 @@
                         android:fontFamily="@font/outfit_semibold"
                         android:text="@string/status_disconnected"
                         android:textColor="@color/text"
-                        android:textSize="15sp"
+                        android:textSize="18sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/heroSubtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -144,6 +185,13 @@
                     android:text="@string/hero_subtitle"
                     android:textColor="@color/text_hint"
                     android:textSize="12sp" />
+
+                <com.upr.proxy.BusyBarView
+                    android:id="@+id/busyBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="3dp"
+                    android:layout_marginTop="12dp"
+                    android:visibility="gone" />
 
                 <View
                     android:layout_width="match_parent"
@@ -352,7 +400,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="62dp"
                     android:layout_marginTop="6dp" />
-            </LinearLayout>
+                </LinearLayout>
+            </FrameLayout>
 
             <!-- ============ BOTÓN PRINCIPAL ============ -->
             <FrameLayout

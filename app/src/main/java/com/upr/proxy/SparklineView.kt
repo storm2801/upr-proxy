@@ -2,7 +2,6 @@ package com.upr.proxy
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
@@ -12,8 +11,8 @@ import android.view.View
 
 /**
  * Gráfica tipo sparkline que muestra la velocidad de los últimos 30 puntos.
- * Mismo lenguaje visual que la app de escritorio: línea Caribbean Green y
- * relleno verde translúcido sobre fondo oscuro.
+ * Mismo lenguaje visual que la app de escritorio: línea verde de marca y
+ * relleno verde translúcido; los colores siguen el tema claro/oscuro.
  */
 class SparklineView @JvmOverloads constructor(
     context: Context,
@@ -26,20 +25,23 @@ class SparklineView @JvmOverloads constructor(
     private var filled = 0
     private val density = resources.displayMetrics.density
 
+    private val lineColor = context.getColor(R.color.focus)
+    private val gridColor = context.getColor(R.color.border)
+
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#00DF81")
+        color = lineColor
         strokeWidth = 2.4f * density
         style = Paint.Style.STROKE
         strokeJoin = Paint.Join.ROUND
         strokeCap = Paint.Cap.ROUND
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#00DF81")
+        color = lineColor
         style = Paint.Style.FILL
     }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#14F1F7F6")
+        color = gridColor
         strokeWidth = 1f * density
         style = Paint.Style.STROKE
     }
@@ -110,13 +112,16 @@ class SparklineView @JvmOverloads constructor(
 
         fillPaint.shader = LinearGradient(
             0f, padding, 0f, bottom,
-            Color.parseColor("#4D00DF81"), Color.parseColor("#0000DF81"),
+            withAlpha(lineColor, 0x4D), withAlpha(lineColor, 0x00),
             Shader.TileMode.CLAMP,
         )
         canvas.drawPath(fillPath, fillPaint)
         canvas.drawPath(linePath, linePaint)
         canvas.drawCircle(lastX, prevY, 2.6f * density, dotPaint)
     }
+
+    private fun withAlpha(color: Int, alpha: Int): Int =
+        (color and 0x00FFFFFF) or (alpha shl 24)
 
     companion object {
         private const val POINTS = 30

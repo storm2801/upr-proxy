@@ -142,12 +142,13 @@ class LogsActivity : AppCompatActivity() {
         override fun onBindViewHolder(h: VH, position: Int) {
             val e = items[position]
             h.txt.text = LogBuffer.formatEntry(e)
+            val ctx = h.txt.context
             h.txt.setTextColor(
                 when (e.level) {
-                    'E' -> 0xFFFF6B5E.toInt()
-                    'W' -> 0xFFF5B86B.toInt()
-                    'I' -> 0xFF2CC295.toInt()
-                    else -> 0xFFAACBC4.toInt()
+                    'E' -> ctx.getColor(R.color.log_error)
+                    'W' -> ctx.getColor(R.color.log_warn)
+                    'I' -> ctx.getColor(R.color.log_info)
+                    else -> ctx.getColor(R.color.text_soft)
                 }
             )
         }

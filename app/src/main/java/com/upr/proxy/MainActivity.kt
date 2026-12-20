@@ -51,6 +51,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var txtVersion: TextView
     private lateinit var statusDot: View
     private var statusOrb: StatusOrbView? = null
+    private var heroBackdrop: HeroBackdropView? = null
+    private var busyBar: BusyBarView? = null
+    private lateinit var statusPill: View
+    private lateinit var heroSubtitle: TextView
+    private var wasConnectedUi = false
 
     private lateinit var prefs: SharedPreferences
     private var isConnected = false
@@ -142,6 +147,12 @@ class MainActivity : AppCompatActivity() {
         txtVersion = findViewById(R.id.txtVersion)
         statusDot = findViewById(R.id.statusDot)
         statusOrb = findViewById(R.id.statusOrb)
+        heroBackdrop = findViewById(R.id.heroBackdrop)
+        busyBar = findViewById(R.id.busyBar)
+        statusPill = findViewById(R.id.statusPill)
+        heroSubtitle = findViewById(R.id.heroSubtitle)
+
+        configurarTema()
 
         prefs = SecurePrefs.get(this)
         SecurePrefs.migrateIfNeeded(this)
@@ -621,37 +632,98 @@ class MainActivity : AppCompatActivity() {
             btnToggle.isEnabled = false
             btnToggle.setText(label)
             btnToggle.backgroundTintList = getColorStateList(R.color.pine)
-            btnToggle.setTextColor(getColor(R.color.text))
+            btnToggle.setTextColor(getColor(R.color.ink_text))
             txtStatusTitle.setText(label)
+            txtStatusTitle.setTextColor(getColor(R.color.text))
+            heroSubtitle.setTextColor(getColor(R.color.text_hint))
+            statusPill.setBackgroundResource(R.drawable.bg_status_pill)
             statusDot.background = dotDrawable(R.drawable.dot_orange)
             statusOrb?.setState(StatusOrbView.State.BUSY)
+            heroBackdrop?.setLit(false)
+            heroBackdrop?.setFailed(false)
+            busyBar?.visibility = View.VISIBLE
+            wasConnectedUi = false
             return
         }
 
         btnToggle.isEnabled = true
+        busyBar?.visibility = View.GONE
         if (isConnected) {
             btnToggle.setText(R.string.disconnect)
             btnToggle.backgroundTintList = getColorStateList(R.color.ink_bg)
-            btnToggle.setTextColor(getColor(R.color.text))
+            btnToggle.setTextColor(getColor(R.color.ink_text))
             txtStatusTitle.setText(R.string.status_connected)
+            txtStatusTitle.setTextColor(getColor(R.color.rich_black))
+            heroSubtitle.setTextColor(getColor(R.color.text_lit_soft))
+            statusPill.setBackgroundResource(R.drawable.bg_status_pill_lit)
             statusDot.background = dotDrawable(R.drawable.dot_green)
             statusOrb?.setState(StatusOrbView.State.CONNECTED)
+            heroBackdrop?.setFailed(false)
+            heroBackdrop?.setLit(true)
+            if (!wasConnectedUi) {
+                heroBackdrop?.playConnectWave()
+                wasConnectedUi = true
+            }
             statusDot.animate().scaleX(1.4f).scaleY(1.4f).setDuration(400)
                 .withEndAction { statusDot.animate().scaleX(1f).scaleY(1f).setDuration(400).start() }
                 .start()
         } else {
             btnToggle.setText(R.string.connect)
-            btnToggle.backgroundTintList = getColorStateList(R.color.olive)
+            btnToggle.backgroundTintList = getColorStateList(R.color.caribbean)
             btnToggle.setTextColor(getColor(R.color.rich_black))
             txtStatusTitle.setText(R.string.status_disconnected)
+            txtStatusTitle.setTextColor(getColor(R.color.text))
+            heroSubtitle.setTextColor(getColor(R.color.text_hint))
+            statusPill.setBackgroundResource(R.drawable.bg_status_pill)
             statusDot.background = dotDrawable(R.drawable.dot_red)
             statusOrb?.setState(StatusOrbView.State.IDLE)
+            heroBackdrop?.setLit(false)
+            heroBackdrop?.setFailed(false)
+            wasConnectedUi = false
             txtStatusServer.text = "—"
             txtStatusConnections.text = "0"
             txtStatusBytes.text = "0 B"
             txtStatusSpeed.text = "0 B/s"
             txtStatusUptime.text = "—"
             sparkline?.clear()
+        }
+    }
+
+    // ---------- Tema claro / oscuro ----------
+
+    private fun configurarTema() {
+        aplicarIconosTema(ThemeController.isLight(this), animate = false)
+        val btn = findViewById<View>(R.id.btnTheme)
+        btn.setOnClickListener { v ->
+            val nextLight = !ThemeController.isLight(this)
+            aplicarIconosTema(nextLight, animate = true)
+            v.animate().scaleX(0.9f).scaleY(0.9f).setDuration(120)
+                .withEndAction { v.animate().scaleX(1f).scaleY(1f).setDuration(180).start() }
+                .start()
+            // Dejamos terminar el giro del icono antes de recrear la actividad.
+            v.postDelayed({ ThemeController.setLight(this, nextLight) }, 300L)
+        }
+    }
+
+    private fun aplicarIconosTema(light: Boolean, animate: Boolean) {
+        val btn = findViewById<View>(R.id.btnTheme)
+        btn.contentDescription = getString(
+            if (light) R.string.theme_toggle_dark else R.string.theme_toggle_light
+        )
+        val moon = findViewById<View>(R.id.iconMoon)
+        val sun = findViewById<View>(R.id.iconSun)
+        val moonAlpha = if (light) 0f else 1f
+        val sunAlpha = if (light) 1f else 0f
+        val moonRotation = if (light) -70f else 0f
+        val sunRotation = if (light) 0f else 70f
+        if (animate) {
+            moon.animate().alpha(moonAlpha).rotation(moonRotation).setDuration(300).start()
+            sun.animate().alpha(sunAlpha).rotation(sunRotation).setDuration(300).start()
+        } else {
+            moon.alpha = moonAlpha
+            moon.rotation = moonRotation
+            sun.alpha = sunAlpha
+            sun.rotation = sunRotation
         }
     }
 
