@@ -213,8 +213,8 @@ class StatusOrbView @JvmOverloads constructor(
         val glowColors = when (st) {
             State.CONNECTED -> intArrayOf(0x66FFFFFF, 0x00FFFFFF)
             State.ERROR -> intArrayOf(0x59FF6B5E, 0x00FF6B5E)
-            State.IDLE -> intArrayOf(0x452FA98C, 0x002FA98C)
-            else -> intArrayOf(0x452FA98C, 0x002FA98C)
+            State.IDLE -> intArrayOf(0x4529A65E, 0x0029A65E)
+            else -> intArrayOf(0x4529A65E, 0x0029A65E)
         }
         if (st == State.CONNECTED) {
             // El resplandor blanco aparece con el estado conectado.
@@ -236,10 +236,10 @@ class StatusOrbView @JvmOverloads constructor(
         // Anillo exterior fijo.
         strokePaint.strokeWidth = 1f * s
         strokePaint.color = when (st) {
-            State.CONNECTED -> scaleAlpha(0x30021B1A, alpha)
+            State.CONNECTED -> scaleAlpha(0x3004160C, alpha)
             State.ERROR -> scaleAlpha(0x66FF6B5E, alpha)
-            State.IDLE -> scaleAlpha(0x422CC295, alpha)
-            else -> scaleAlpha(0x422CC295, alpha)
+            State.IDLE -> scaleAlpha(0x422ECC71, alpha)
+            else -> scaleAlpha(0x422ECC71, alpha)
         }
         canvas.drawCircle(cx, cy, 66f * s, strokePaint)
 
@@ -248,12 +248,12 @@ class StatusOrbView @JvmOverloads constructor(
             if (pulseRunning) {
                 val r = (66f + 32f * pulse) * s
                 val alphaPulse = ((1f - pulse).coerceIn(0f, 1f) * 0.6f * 255f * alpha).toInt()
-                strokePaint.color = scaleAlpha(0x3D021B1A, alphaPulse / 255f * (0.6f / 0.6f))
+                strokePaint.color = scaleAlpha(0x3D04160C, alphaPulse / 255f * (0.6f / 0.6f))
                 strokePaint.strokeWidth = 1f * s
                 canvas.drawCircle(cx, cy, r, strokePaint)
             } else {
                 // Anillo base tenue cuando el pulso está en pausa.
-                strokePaint.color = scaleAlpha(0x3D021B1A, alpha * 0.45f)
+                strokePaint.color = scaleAlpha(0x3D04160C, alpha * 0.45f)
                 strokePaint.strokeWidth = 1f * s
                 canvas.drawCircle(cx, cy, 66f * s, strokePaint)
             }
@@ -263,10 +263,10 @@ class StatusOrbView @JvmOverloads constructor(
         val grow = if (st == State.CONNECTED) coreGrowth else 0f
         val coreRadius = (45f + 4f * grow) * s
         val coreColors = when (st) {
-            State.CONNECTED -> intArrayOf(0xFF35E3A5.toInt(), 0xFF0FA875.toInt(), 0xFF087452.toInt())
+            State.CONNECTED -> intArrayOf(0xFF5FD98F.toInt(), 0xFF2ECC71.toInt(), 0xFF178447.toInt())
             State.ERROR -> intArrayOf(0xFFFF8A7D.toInt(), 0xFFD92D20.toInt())
-            State.IDLE -> intArrayOf(0xFF4A8A76.toInt(), 0xFF235B4D.toInt(), 0xFF0E342C.toInt())
-            else -> intArrayOf(0xFF4A8A76.toInt(), 0xFF235B4D.toInt(), 0xFF0E342C.toInt())
+            State.IDLE -> intArrayOf(0xFF4F7D63.toInt(), 0xFF28543B.toInt(), 0xFF0F3020.toInt())
+            else -> intArrayOf(0xFF4F7D63.toInt(), 0xFF28543B.toInt(), 0xFF0F3020.toInt())
         }
         fillPaint.shader = LinearGradient(
             cx - coreRadius, cy - coreRadius,

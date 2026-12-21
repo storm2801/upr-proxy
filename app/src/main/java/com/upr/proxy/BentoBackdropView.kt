@@ -207,7 +207,7 @@ class BentoBackdropView @JvmOverloads constructor(
     private companion object {
         const val HALO_HOLD_MS = 14000L
         const val HALO_MOVE_MS = 4600L
-        const val CARIBBEAN = 0x00DF81
-        const val MEADOW = 0x2CC295
+        const val CARIBBEAN = 0x2ECC71
+        const val MEADOW = 0x1F9D55
     }
 }

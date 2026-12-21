@@ -4,10 +4,10 @@
 
 <br>
 
-[![Última versión](https://img.shields.io/github/v/release/storm2801/upr-proxy?style=flat-square&color=107530&label=versi%C3%B3n)](https://github.com/storm2801/upr-proxy/releases/latest)
-[![Build](https://img.shields.io/github/actions/workflow/status/storm2801/upr-proxy/build.yml?style=flat-square&color=16843A&label=build)](https://github.com/storm2801/upr-proxy/actions/workflows/build.yml)
-[![Android](https://img.shields.io/badge/Android-8.0%2B-107530?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
-[![Licencia](https://img.shields.io/github/license/storm2801/upr-proxy?style=flat-square&color=16843A)](LICENSE)
+[![Última versión](https://img.shields.io/github/v/release/storm2801/upr-proxy?style=flat-square&color=00792B&label=versi%C3%B3n)](https://github.com/storm2801/upr-proxy/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/storm2801/upr-proxy/build.yml?style=flat-square&color=0C7C34&label=build)](https://github.com/storm2801/upr-proxy/actions/workflows/build.yml)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-00792B?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
+[![Licencia](https://img.shields.io/github/license/storm2801/upr-proxy?style=flat-square&color=0C7C34)](LICENSE)
 
 [Español](README.md) · [English](README_EN.md) · [Descargar APK](https://github.com/storm2801/upr-proxy/releases/latest) · [Documentación](docs/)
 
@@ -46,7 +46,7 @@ La app captura el tráfico con una interfaz TUN, lo pasa por un puente SOCKS5 en
 <br>
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF4EE','primaryTextColor':'#17251B','primaryBorderColor':'#107530','lineColor':'#4F8D64','secondaryColor':'#D9E5DE','tertiaryColor':'#F7FCF9','fontFamily':'Segoe UI, Roboto, Helvetica, Arial, sans-serif','actorBkg':'#EAF4EE','actorBorder':'#107530','actorTextColor':'#17251B','signalColor':'#107530','signalTextColor':'#315A40','noteBkgColor':'#D9E5DE','noteBorderColor':'#CFE3D6'}}}%%
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF4EE','primaryTextColor':'#062B18','primaryBorderColor':'#00792B','lineColor':'#54976F','secondaryColor':'#D9E9DF','tertiaryColor':'#F7FBF8','fontFamily':'Segoe UI, Roboto, Helvetica, Arial, sans-serif','actorBkg':'#EAF4EE','actorBorder':'#00792B','actorTextColor':'#062B18','signalColor':'#00792B','signalTextColor':'#3E5E4D','noteBkgColor':'#D9E9DF','noteBorderColor':'#B5D6C1'}}}%%
 sequenceDiagram
     autonumber
     actor U as Usuario

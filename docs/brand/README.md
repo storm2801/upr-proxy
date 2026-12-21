@@ -13,12 +13,12 @@ Recursos gráficos del proyecto. Todos usan la paleta de la app y se pueden edit
 
 | Color | Hex | Uso |
 |---|---|---|
-| Verde UPR | `#107530` | Primario, botones y enlaces |
-| Verde profundo | `#0A5A25` | Títulos y cabeceras |
-| Verde brillante | `#16843A` | Acentos y estados activos |
+| Verde UPR | `#00792B` | Primario, botones y enlaces |
+| Verde profundo | `#05532B` | Títulos y cabeceras |
+| Verde brillante | `#0C7C34` | Acentos y estados activos |
 | Menta suave | `#EAF4EE` | Fondos de tarjetas |
-| Borde verde | `#CFE3D6` | Bordes y separadores |
-| Texto fuerte | `#17251B` | Texto principal |
+| Borde verde | `#B5D6C1` | Bordes y separadores |
+| Texto fuerte | `#062B18` | Texto principal |
 
 ## Vista previa social
 

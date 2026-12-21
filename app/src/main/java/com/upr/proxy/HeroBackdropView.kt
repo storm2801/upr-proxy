@@ -249,10 +249,10 @@ class HeroBackdropView @JvmOverloads constructor(
             fillPaint.shader = LinearGradient(
                 0f, 0f, w, h * 0.85f,
                 intArrayOf(
-                    withAlpha(0xFF00C978.toInt(), a),
-                    withAlpha(0xFF00DF81.toInt(), a),
-                    withAlpha(0xFF2CC295.toInt(), a),
-                    withAlpha(0xFF8FF0D2.toInt(), a),
+                    withAlpha(0xFF1F9D55.toInt(), a),
+                    withAlpha(0xFF2ECC71.toInt(), a),
+                    withAlpha(0xFF5FD98F.toInt(), a),
+                    withAlpha(0xFFB4EDC8.toInt(), a),
                 ),
                 floatArrayOf(0f, 0.28f, 0.62f, 1f),
                 Shader.TileMode.CLAMP,
@@ -287,8 +287,8 @@ class HeroBackdropView @JvmOverloads constructor(
             fillPaint.shader = RadialGradient(
                 gx, gy, gr,
                 intArrayOf(
-                    withAlpha(0xFF00DF81.toInt(), (0x3D * idleAlpha).toInt().coerceIn(0, 255)),
-                    withAlpha(0xFF00DF81.toInt(), 0),
+                    withAlpha(0xFF2ECC71.toInt(), (0x3D * idleAlpha).toInt().coerceIn(0, 255)),
+                    withAlpha(0xFF2ECC71.toInt(), 0),
                 ),
                 floatArrayOf(0f, 0.70f),
                 Shader.TileMode.CLAMP,
@@ -322,8 +322,8 @@ class HeroBackdropView @JvmOverloads constructor(
         val ringR = 105f * u
         strokePaint.strokeWidth = 1.5f * density
         strokePaint.color = withAlpha(
-            if (litProgress > 0.5f) 0x24021B1A else cRing,
-            (alphaOf(if (litProgress > 0.5f) 0x24021B1A else cRing) * (if (litProgress > 0.5f) litProgress else 1f - litProgress * 0.9f)).toInt(),
+            if (litProgress > 0.5f) 0x2404160C else cRing,
+            (alphaOf(if (litProgress > 0.5f) 0x2404160C else cRing) * (if (litProgress > 0.5f) litProgress else 1f - litProgress * 0.9f)).toInt(),
         )
         canvas.drawCircle(ringCx, ringCy, ringR, strokePaint)
 
@@ -339,8 +339,8 @@ class HeroBackdropView @JvmOverloads constructor(
             fillPaint.shader = RadialGradient(
                 sqCx, sqCy, sqGlowR,
                 intArrayOf(
-                    withAlpha(0xFF00DF81.toInt(), (0x44 * sqAlpha).toInt().coerceIn(0, 255)),
-                    withAlpha(0xFF00DF81.toInt(), 0),
+                    withAlpha(0xFF2ECC71.toInt(), (0x44 * sqAlpha).toInt().coerceIn(0, 255)),
+                    withAlpha(0xFF2ECC71.toInt(), 0),
                 ),
                 floatArrayOf(0f, 0.70f),
                 Shader.TileMode.CLAMP,
@@ -349,8 +349,8 @@ class HeroBackdropView @JvmOverloads constructor(
             fillPaint.shader = LinearGradient(
                 sqLeft, sqTop, sqLeft + sq, sqTop + sq,
                 intArrayOf(
-                    withAlpha(0xFF00DF81.toInt(), (0.6f * 255f * idleAlpha).toInt().coerceIn(0, 255)),
-                    withAlpha(0xFF0B7A5C.toInt(), (0.6f * 255f * idleAlpha).toInt().coerceIn(0, 255)),
+                    withAlpha(0xFF2ECC71.toInt(), (0.6f * 255f * idleAlpha).toInt().coerceIn(0, 255)),
+                    withAlpha(0xFF1F9D55.toInt(), (0.6f * 255f * idleAlpha).toInt().coerceIn(0, 255)),
                 ),
                 null,
                 Shader.TileMode.CLAMP,
@@ -397,7 +397,7 @@ class HeroBackdropView @JvmOverloads constructor(
             canvas.drawRoundRect(rect, radius, radius, strokePaint)
         }
         if (litProgress > 0.001f) {
-            strokePaint.color = withAlpha(0xFF2CC295.toInt(), (0x80 * litProgress).toInt().coerceIn(0, 255))
+            strokePaint.color = withAlpha(0xFF2ECC71.toInt(), (0x80 * litProgress).toInt().coerceIn(0, 255))
             canvas.drawRoundRect(rect, radius, radius, strokePaint)
         }
     }
