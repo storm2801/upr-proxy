@@ -5,6 +5,13 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.0.2] - 2026-12-21
+
+### Cambiado
+- **Logo UPR**: nuevo logo oficial de la Universidad de Pinar del Río en la app, iconos de lanzamiento (adaptativo, legacy y redondo), splash, notificación y documentación.
+- **Paleta de colores**: los verdes pasan a los tonos UPR en tema claro y oscuro (botones, tarjetas, orbes, halos, ondas y fondos), manteniendo animaciones y layouts.
+- **Documentación y redes**: README, badges, diagramas, `docs/brand` y la vista previa social actualizados; capturas nuevas de la app.
+
 ## [2.0.1] - 2026-12-20
 
 ### Cambiado
