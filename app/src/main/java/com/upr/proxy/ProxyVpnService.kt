@@ -516,7 +516,7 @@ class ProxyVpnService : VpnService() {
             .setContentTitle(title)
             .setContentText(sub)
             .setSmallIcon(R.drawable.ic_notification)
-            .setColor(0xFF107530.toInt())
+            .setColor(0xFF00792B.toInt())
             .setContentIntent(pi)
             .addAction(0, "Desconectar", piDisc)
             .setOngoing(true)

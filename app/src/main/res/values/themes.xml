@@ -103,7 +103,7 @@
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="backgroundTint">@color/caribbean</item>
-        <item name="rippleColor">#33021B1A</item>
+        <item name="rippleColor">#3304160C</item>
         <item name="cornerRadius">16dp</item>
         <item name="iconTint">@color/rich_black</item>
         <item name="iconSize">20dp</item>
