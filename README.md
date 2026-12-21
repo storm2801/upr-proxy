@@ -132,7 +132,9 @@ El APK firmado queda en `app/build/outputs/apk/release/`.
 ## Créditos
 
 **Creadores:**
+
 **Héctor Manuel Gutiérrez - [@storm2801](https://github.com/storm2801)**
+
 **Marcel Expósito del Collado - [@m4rc3lex](https://github.com/m4rc3lex)**
 
 ## Licencia
