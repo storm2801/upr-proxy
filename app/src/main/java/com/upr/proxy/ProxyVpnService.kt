@@ -6,8 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.VpnService
@@ -38,7 +36,6 @@ class ProxyVpnService : VpnService() {
     private val ui = Handler(Looper.getMainLooper())
     private val lifecycleLock = Any()
     private var notifUpdater: Runnable? = null
-    private var notificationLargeIcon: Bitmap? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var cm: ConnectivityManager? = null
@@ -505,14 +502,7 @@ class ProxyVpnService : VpnService() {
             sub = phase
         }
 
-        if (notificationLargeIcon == null) {
-            notificationLargeIcon = BitmapFactory.decodeResource(
-                resources, R.drawable.ic_notification_large,
-            )
-        }
-        val icon = notificationLargeIcon
-
-        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+        return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(sub)
             .setSmallIcon(R.drawable.ic_notification)
@@ -524,10 +514,7 @@ class ProxyVpnService : VpnService() {
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-        if (icon != null) {
-            builder.setLargeIcon(icon)
-        }
-        return builder.build()
+            .build()
     }
 
     private fun createNotificationChannel() {

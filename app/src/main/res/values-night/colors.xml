@@ -46,9 +46,35 @@
     <color name="field_text">#DCF3E3</color>
     <color name="field">#0F2ECC71</color>
     <color name="chip_bg">@color/ghost_bg</color>
-    <color name="ok_soft">#2ECC71</color>
+    <color name="ok_soft">#7FD9A6</color>
     <color name="focus">#3BD680</color>
-    <color name="text_lit_soft">#D904160C</color>
+    <color name="text_lit_soft">#D9D7EDE0</color>
+
+    <!-- Estado conectado: tarjeta hero en esmeralda profundo (tema oscuro) -->
+    <color name="hero_lit_top">#1F7D53</color>
+    <color name="hero_lit_mid">#156640</color>
+    <color name="hero_lit_bottom">#0D4B31</color>
+    <color name="hero_lit_glow">#404FB98A</color>
+    <color name="hero_lit_wave">#24B6F0C8</color>
+    <color name="hero_lit_wave_line">#33D7F2E2</color>
+    <color name="hero_lit_ring">#40F3FAF5</color>
+    <color name="hero_lit_border">#806FD9A0</color>
+    <color name="hero_lit_text">#F3FAF5</color>
+    <color name="hero_lit_text_soft">#D9D7EDE0</color>
+    <color name="hero_connect_wave">#FFFFFF</color>
+    <color name="status_dot_lit">#58D08E</color>
+    <color name="orb_connected_glow">#40A8E8C0</color>
+    <color name="orb_connected_ring">#40F3FAF5</color>
+    <color name="orb_connected_pulse">#4DF3FAF5</color>
+    <color name="orb_connected_core_top">#58D08E</color>
+    <color name="orb_connected_core_mid">#2AA862</color>
+    <color name="orb_connected_core_bottom">#157043</color>
+    <color name="orb_connected_border">#59FFFFFF</color>
+
+    <!-- Botón de desconexión: rojo sobrio con texto claro -->
+    <color name="danger_bg">#B93A32</color>
+    <color name="danger_bg_pressed">#9C2D26</color>
+    <color name="danger_text">#FFF7F5</color>
 
     <!-- Controles -->
     <color name="hint">#8FAA9B</color>
@@ -66,13 +92,13 @@
     <color name="knob_off">#8FAA9B</color>
 
     <!-- Insignias y estados -->
-    <color name="badge_bg">#1A2ECC71</color>
-    <color name="badge_border">#382ECC71</color>
-    <color name="badge_text">#2ECC71</color>
+    <color name="badge_bg">#1A3FBF7F</color>
+    <color name="badge_border">#3D4FC98A</color>
+    <color name="badge_text">#6FD99E</color>
     <color name="pill_bg">#08F3FAF5</color>
-    <color name="pill_lit_bg">#08F3FAF5</color>
-    <color name="pill_lit_border">#592ECC71</color>
-    <color name="status_lit_text">#C9F2D9</color>
+    <color name="pill_lit_bg">#1FF3FAF5</color>
+    <color name="pill_lit_border">#4D8AD6AD</color>
+    <color name="status_lit_text">#D7F2E2</color>
     <color name="red">#FF6B5E</color>
     <color name="red_deep">#D92D20</color>
     <color name="red_soft">#FFB4AA</color>

@@ -26,6 +26,7 @@ import kotlin.math.max
  * - Estado conectado: fundido verde luminoso, brillo diagonal y borde menta.
  * - Estado de error: resplandor rojo.
  * - Onda de conexión que nace detrás del botón Conectar al conectar.
+ * - Onda de desconexión que se contrae hacia el botón al desconectar.
  */
 class HeroBackdropView @JvmOverloads constructor(
     context: Context,
@@ -54,6 +55,15 @@ class HeroBackdropView @JvmOverloads constructor(
     private val cWaveLine = context.getColor(R.color.hero_wave_line)
     private val cWaveLineSoft = context.getColor(R.color.hero_wave_line_soft)
     private val cRing = context.getColor(R.color.ring)
+    private val cLitTop = context.getColor(R.color.hero_lit_top)
+    private val cLitMid = context.getColor(R.color.hero_lit_mid)
+    private val cLitBottom = context.getColor(R.color.hero_lit_bottom)
+    private val cLitGlow = context.getColor(R.color.hero_lit_glow)
+    private val cLitWave = context.getColor(R.color.hero_lit_wave)
+    private val cLitWaveLine = context.getColor(R.color.hero_lit_wave_line)
+    private val cLitRing = context.getColor(R.color.hero_lit_ring)
+    private val cLitBorder = context.getColor(R.color.hero_lit_border)
+    private val cConnectWave = context.getColor(R.color.hero_connect_wave)
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -64,6 +74,8 @@ class HeroBackdropView @JvmOverloads constructor(
     private var failProgress = 0f
     private var connectProgress = 0f
     private var connectActive = false
+    private var disconnectProgress = 0f
+    private var disconnectActive = false
     private var litTarget = false
     private var failTarget = false
 
@@ -72,6 +84,7 @@ class HeroBackdropView @JvmOverloads constructor(
     private var litAnim: ValueAnimator? = null
     private var failAnim: ValueAnimator? = null
     private var connectAnim: ValueAnimator? = null
+    private var disconnectAnim: ValueAnimator? = null
     private var waveReady = false
 
     private val startWave = Runnable {
@@ -152,6 +165,24 @@ class HeroBackdropView @JvmOverloads constructor(
         }
     }
 
+    /** Onda luminosa que se contrae hacia el botón al desconectar. */
+    fun playDisconnectWave() {
+        if (!isAttachedToWindow || !ValueAnimator.areAnimatorsEnabled()) return
+        disconnectAnim?.cancel()
+        disconnectProgress = 0f
+        disconnectActive = true
+        disconnectAnim = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = CONNECT_WAVE_MS
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                disconnectProgress = it.animatedValue as Float
+                if (disconnectProgress >= 1f) disconnectActive = false
+                invalidate()
+            }
+            start()
+        }
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         if (!waveReady) handler.postDelayed(startWave, 180L)
@@ -181,7 +212,9 @@ class HeroBackdropView @JvmOverloads constructor(
         litAnim?.cancel(); litAnim = null
         failAnim?.cancel(); failAnim = null
         connectAnim?.cancel(); connectAnim = null
+        disconnectAnim?.cancel(); disconnectAnim = null
         connectActive = false
+        disconnectActive = false
         waveReady = false
         super.onDetachedFromWindow()
     }
@@ -218,10 +251,11 @@ class HeroBackdropView @JvmOverloads constructor(
         val waveAx = (220f - 140f * wavePhase) * u
         val waveAy = h * (0.55f - 0.15f * wavePhase)
         val waveAR = 270f * u
+        val litWaveFade = withAlpha(cLitWave, 0)
         drawWave(
             canvas, waveAx, waveAy, waveAR,
             cWaveA, cWaveAFade, waveOpacity,
-            litColor = 0x24FFFFFF, litFade = 0x00FFFFFF, litAlpha = litProgress,
+            litColor = cLitWave, litFade = litWaveFade, litAlpha = litProgress,
         )
 
         val waveBx = (380f - 140f * driftPhase) * u
@@ -230,48 +264,42 @@ class HeroBackdropView @JvmOverloads constructor(
         drawWave(
             canvas, waveBx, waveBy, waveBR,
             cWaveB, cWaveBFade, waveOpacity,
-            litColor = 0x1CFFFFFF, litFade = 0x00FFFFFF, litAlpha = litProgress,
+            litColor = cLitWave, litFade = litWaveFade, litAlpha = litProgress * 0.75f,
         )
 
         // 3. Contornos curvos que acompañan la onda.
         strokePaint.strokeWidth = 1f * density
-        strokePaint.color = mixStroke(cWaveLine, 0x26FFFFFF, litProgress, waveOpacity)
+        strokePaint.color = mixStroke(cWaveLine, cLitWaveLine, litProgress, waveOpacity)
         rect.set(-170f * u - 130f * wavePhase * u, h * 0.70f - 0.10f * h * wavePhase, -170f * u - 130f * wavePhase * u + 760f * u, h * 0.70f - 0.10f * h * wavePhase + 380f * u)
         canvas.drawRoundRect(rect, 190f * u, 190f * u, strokePaint)
 
-        strokePaint.color = mixStroke(cWaveLineSoft, 0x1AFFFFFF, litProgress, waveOpacity)
+        strokePaint.color = mixStroke(cWaveLineSoft, cLitWaveLine, litProgress, waveOpacity)
         rect.set(40f * u - 130f * driftPhase * u, h * 0.12f - 0.10f * h * driftPhase, 40f * u - 130f * driftPhase * u + 700f * u, h * 0.12f - 0.10f * h * driftPhase + 350f * u)
         canvas.drawRoundRect(rect, 175f * u, 175f * u, strokePaint)
 
-        // 4. Iluminación conectada: fundido verde de la tarjeta.
+        // 4. Iluminación conectada: verde esmeralda profundo, sin neón.
         if (litProgress > 0.001f) {
-            val a = (litProgress * 255f).toInt().coerceIn(0, 255)
             fillPaint.shader = LinearGradient(
                 0f, 0f, w, h * 0.85f,
-                intArrayOf(
-                    withAlpha(0xFF1F9D55.toInt(), a),
-                    withAlpha(0xFF2ECC71.toInt(), a),
-                    withAlpha(0xFF5FD98F.toInt(), a),
-                    withAlpha(0xFFB4EDC8.toInt(), a),
-                ),
-                floatArrayOf(0f, 0.28f, 0.62f, 1f),
+                intArrayOf(cLitTop, cLitMid, cLitBottom),
+                floatArrayOf(0f, 0.46f, 1f),
                 Shader.TileMode.CLAMP,
             )
             canvas.drawRect(0f, 0f, w, h, fillPaint)
             fillPaint.shader = null
 
-            // Resplandor diagonal de la tarjeta iluminada.
+            // Resplandor diagonal suave de la tarjeta iluminada.
             val shineX = w - 85f * u
             val shineY = 45f * u
             val shineR = 215f * u
             fillPaint.shader = RadialGradient(
                 shineX, shineY, shineR,
                 intArrayOf(
-                    withAlpha(0xFFFFFFFF.toInt(), (0x73 * litProgress).toInt().coerceIn(0, 255)),
-                    withAlpha(0xFFFFFFFF.toInt(), (0x1F * litProgress).toInt().coerceIn(0, 255)),
-                    withAlpha(0xFFFFFFFF.toInt(), 0),
+                    scaleAlpha(cLitGlow, litProgress),
+                    scaleAlpha(cLitGlow, litProgress * 0.45f),
+                    withAlpha(cLitGlow, 0),
                 ),
-                floatArrayOf(0f, 0.42f, 0.70f),
+                floatArrayOf(0f, 0.42f, 0.78f),
                 Shader.TileMode.CLAMP,
             )
             canvas.drawCircle(shineX, shineY, shineR, fillPaint)
@@ -321,10 +349,9 @@ class HeroBackdropView @JvmOverloads constructor(
         val ringCy = h - 45f * u
         val ringR = 105f * u
         strokePaint.strokeWidth = 1.5f * density
-        strokePaint.color = withAlpha(
-            if (litProgress > 0.5f) 0x2404160C else cRing,
-            (alphaOf(if (litProgress > 0.5f) 0x2404160C else cRing) * (if (litProgress > 0.5f) litProgress else 1f - litProgress * 0.9f)).toInt(),
-        )
+        val ringBase = if (litProgress > 0.5f) cLitRing else cRing
+        val ringFactor = if (litProgress > 0.5f) litProgress else 1f - litProgress * 0.9f
+        strokePaint.color = scaleAlpha(ringBase, ringFactor)
         canvas.drawCircle(ringCx, ringCy, ringR, strokePaint)
 
         // 8. Cuadrado luminoso tipo Green Future.
@@ -362,29 +389,9 @@ class HeroBackdropView @JvmOverloads constructor(
         }
 
         // 9. Onda de conexión: aro luminoso que nace detrás del botón.
-        if (connectActive || connectProgress > 0f) {
-            val inv = 1f - connectProgress
-            val diameter = 52f * u + (1500f * u - 52f * u) * (1f - inv * inv * inv)
-            val fade = if (connectProgress > 0.72f) (1f - connectProgress) / 0.28f else 1f
-            val cx = w / 2f
-            val cy = h - 36f * u
-            val r = max(1f, diameter / 2f)
-            fillPaint.shader = RadialGradient(
-                cx, cy, r,
-                intArrayOf(
-                    withAlpha(0xFFFFFFFF.toInt(), (0x1C * fade).toInt().coerceIn(0, 255)),
-                    withAlpha(0xFFFFFFFF.toInt(), (0x0D * fade).toInt().coerceIn(0, 255)),
-                    withAlpha(0xFFFFFFFF.toInt(), 0),
-                    withAlpha(0xFFFFFFFF.toInt(), (0x7A * fade).toInt().coerceIn(0, 255)),
-                    withAlpha(0xFFFFFFFF.toInt(), 0),
-                    withAlpha(0xFFFFFFFF.toInt(), 0),
-                ),
-                floatArrayOf(0f, 0.40f, 0.66f, 0.74f, 0.83f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-            canvas.drawCircle(cx, cy, r, fillPaint)
-            fillPaint.shader = null
-        }
+        drawTransitionWave(canvas, w, h, u, connectProgress, connectActive, expanding = true)
+        // 9b. Onda de desconexión: el mismo aro se contrae hacia el botón.
+        drawTransitionWave(canvas, w, h, u, disconnectProgress, disconnectActive, expanding = false)
 
         canvas.restoreToCount(save)
 
@@ -397,9 +404,46 @@ class HeroBackdropView @JvmOverloads constructor(
             canvas.drawRoundRect(rect, radius, radius, strokePaint)
         }
         if (litProgress > 0.001f) {
-            strokePaint.color = withAlpha(0xFF2ECC71.toInt(), (0x80 * litProgress).toInt().coerceIn(0, 255))
+            strokePaint.color = scaleAlpha(cLitBorder, litProgress)
             canvas.drawRoundRect(rect, radius, radius, strokePaint)
         }
+    }
+
+    private fun drawTransitionWave(
+        canvas: Canvas,
+        w: Float,
+        h: Float,
+        u: Float,
+        progress: Float,
+        active: Boolean,
+        expanding: Boolean,
+    ) {
+        if (!active && progress <= 0f) return
+        val diameter = if (expanding) {
+            val inv = 1f - progress
+            52f * u + (1500f * u - 52f * u) * (1f - inv * inv * inv)
+        } else {
+            52f * u + (1500f * u - 52f * u) * (1f - progress * progress * progress)
+        }
+        val fade = if (progress > 0.72f) (1f - progress) / 0.28f else 1f
+        val cx = w / 2f
+        val cy = h - 46f * u
+        val r = max(1f, diameter / 2f)
+        fillPaint.shader = RadialGradient(
+            cx, cy, r,
+            intArrayOf(
+                withAlpha(cConnectWave, (0x1C * fade).toInt().coerceIn(0, 255)),
+                withAlpha(cConnectWave, (0x0D * fade).toInt().coerceIn(0, 255)),
+                withAlpha(cConnectWave, 0),
+                withAlpha(cConnectWave, (0x8C * fade).toInt().coerceIn(0, 255)),
+                withAlpha(cConnectWave, 0),
+                withAlpha(cConnectWave, 0),
+            ),
+            floatArrayOf(0f, 0.40f, 0.66f, 0.74f, 0.83f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(cx, cy, r, fillPaint)
+        fillPaint.shader = null
     }
 
     private fun drawWave(

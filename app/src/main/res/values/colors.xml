@@ -48,7 +48,33 @@
     <color name="chip_bg">@color/ghost_bg</color>
     <color name="ok_soft">#006122</color>
     <color name="focus">#00792B</color>
-    <color name="text_lit_soft">#D904160C</color>
+    <color name="text_lit_soft">#CC06301B</color>
+
+    <!-- Estado conectado: tarjeta hero en verde salvia (tema claro) -->
+    <color name="hero_lit_top">#D2EFE1</color>
+    <color name="hero_lit_mid">#B4E2C8</color>
+    <color name="hero_lit_bottom">#96D2B2</color>
+    <color name="hero_lit_glow">#80FFFFFF</color>
+    <color name="hero_lit_wave">#40FFFFFF</color>
+    <color name="hero_lit_wave_line">#3306301B</color>
+    <color name="hero_lit_ring">#3306301B</color>
+    <color name="hero_lit_border">#8000792B</color>
+    <color name="hero_lit_text">#06301B</color>
+    <color name="hero_lit_text_soft">#CC06301B</color>
+    <color name="hero_connect_wave">#00792B</color>
+    <color name="status_dot_lit">#178447</color>
+    <color name="orb_connected_glow">#66FFFFFF</color>
+    <color name="orb_connected_ring">#3006301B</color>
+    <color name="orb_connected_pulse">#3D06301B</color>
+    <color name="orb_connected_core_top">#3FB574</color>
+    <color name="orb_connected_core_mid">#1F8A4C</color>
+    <color name="orb_connected_core_bottom">#136238</color>
+    <color name="orb_connected_border">#59FFFFFF</color>
+
+    <!-- Botón de desconexión: rojo sobrio con texto claro -->
+    <color name="danger_bg">#B42318</color>
+    <color name="danger_bg_pressed">#8F1B12</color>
+    <color name="danger_text">#FFFFFF</color>
 
     <!-- Controles -->
     <color name="hint">#5A7868</color>
@@ -70,8 +96,8 @@
     <color name="badge_border">#3300792B</color>
     <color name="badge_text">#006122</color>
     <color name="pill_bg">#08063E22</color>
-    <color name="pill_lit_bg">#142ECC71</color>
-    <color name="pill_lit_border">#6600792B</color>
+    <color name="pill_lit_bg">#CCFFFFFF</color>
+    <color name="pill_lit_border">#4D00792B</color>
     <color name="status_lit_text">#05532B</color>
     <color name="red">#FF6B5E</color>
     <color name="red_deep">#D92D20</color>

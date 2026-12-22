@@ -1,6 +1,7 @@
 package com.upr.proxy
 
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -27,6 +28,7 @@ class VpnTileService : TileService() {
     override fun onTileAdded() {
         super.onTileAdded()
         L.i("VpnTile", "Tile añadido al panel")
+        updateTile()
     }
 
     override fun onClick() {
@@ -66,10 +68,11 @@ class VpnTileService : TileService() {
         val tile = qsTile ?: return
 
         val running = ProxyStatus.vpnRunning.get()
+        val iconRes = R.drawable.ic_notification
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = if (running) "Conectado" else "Desconectado"
-        }
+        tile.icon = Icon.createWithResource(this, iconRes)
+        tile.subtitle = if (running) "Conectado" else "Desconectado"
+        tile.contentDescription = "UPR Proxy · ${tile.subtitle}"
         tile.state = if (running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.updateTile()
     }
