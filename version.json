@@ -1,8 +1,8 @@
 {
-  "versionCode": 72,
-  "versionName": "2.1.2",
-  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.1.2/UPRProxy-2.1.2.apk",
-  "changelog": "v2.1.2: diálogo de actualización compacto que cabe en pantalla, con Más tarde siempre visible y novedades limpias en resumen de 3 líneas.",
+  "versionCode": 73,
+  "versionName": "2.1.3",
+  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.1.3/UPRProxy-2.1.3.apk",
+  "changelog": "v2.1.3: la app usa el mismo icono verde con emblema blanco que el lanzador.",
   "mandatory": false,
   "publishedAt": "2026-12-23"
 }

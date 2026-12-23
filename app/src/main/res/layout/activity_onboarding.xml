@@ -42,18 +42,11 @@
                 android:paddingStart="30dp"
                 android:paddingEnd="30dp">
 
-                <FrameLayout
+                <ImageView
                     android:layout_width="148dp"
                     android:layout_height="148dp"
-                    android:background="@drawable/bg_hero_card">
-
-                    <ImageView
-                        android:layout_width="96dp"
-                        android:layout_height="96dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/app_name"
-                        android:src="@drawable/logo" />
-                </FrameLayout>
+                    android:contentDescription="@string/app_name"
+                    android:src="@drawable/splash_logo" />
 
                 <TextView
                     android:layout_width="wrap_content"

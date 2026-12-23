@@ -43,20 +43,12 @@
                     app:iconSize="20dp"
                     app:iconTint="@color/text" />
 
-                <FrameLayout
+                <ImageView
                     android:layout_width="42dp"
                     android:layout_height="42dp"
                     android:layout_marginStart="10dp"
-                    android:background="@drawable/bg_icon_badge">
-
-                    <ImageView
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="logo"
-                        android:src="@drawable/logo"
-                        app:tint="@color/rich_black" />
-                </FrameLayout>
+                    android:contentDescription="logo"
+                    android:src="@drawable/splash_logo" />
 
                 <LinearLayout
                     android:layout_width="0dp"
