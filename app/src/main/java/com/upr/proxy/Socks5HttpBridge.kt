@@ -4,14 +4,15 @@ import android.util.Base64
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.nio.charset.StandardCharsets
 import java.util.Collections
 import java.util.LinkedHashMap
-import java.util.Locale
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -26,12 +27,19 @@ class Socks5HttpBridge(
     private val httpProxyPort: Int,
     user: String?,
     pass: String?,
+    private val bindToWifi: (Socket) -> Unit = {},
+    private val resolveHost: (String) -> Array<InetAddress> = { InetAddress.getAllByName(it) },
 ) {
     companion object {
         private const val TAG = "Socks5HttpBridge"
         private const val LISTEN_PORT = 1080
         private const val BUFFER_SIZE = 8192
         private const val CONNECT_TIMEOUT_MS = 8000
+        /** Tiempo máximo por IP candidata de una salida directa. */
+        private const val DIRECT_ATTEMPT_TIMEOUT_MS = 5000
+        /** Tiempo total para probar todas las IP candidatas de un destino. */
+        private const val DIRECT_TOTAL_TIMEOUT_MS = 15000
+        private const val MAX_DIRECT_CANDIDATES = 8
         /** Reintentos ante 503 Service Unavailable (transitorio por congestión del proxy). */
         private const val MAX_RETRIES_503 = 2
         private const val RETRY_BACKOFF_MS = 300L
@@ -43,6 +51,9 @@ class Socks5HttpBridge(
     } else {
         null
     }
+
+    /** Política pura de salida directa (UPR, IPv4 privadas y caché con TTL). */
+    private val routePolicy = DirectRoutePolicy()
 
     /** IP directa por si el DNS del dominio de la UPR falla en tiempo de ejecución. */
     private val fallbackHost: String? = if (httpProxyHost != null && httpProxyHost.endsWith("upr.edu.cu")) "10.2.1.80" else null
@@ -97,27 +108,77 @@ class Socks5HttpBridge(
         return ipOrHost
     }
 
-    /**
-     * Destinos de la red interna de la UPR salen directamente por la WiFi:
-     * el proxy corporativo solo alcanza Internet, no la intranet.
-     * La app está excluida de la VPN, así que este socket no entra en el túnel.
-     */
-    private fun isDirectUprTarget(host: String?): Boolean {
-        if (host.isNullOrEmpty()) return false
-        val h = host.lowercase(Locale.US).trim().trimEnd('.')
-        if (h == "upr.edu.cu" || h.endsWith(".upr.edu.cu")) return true
-
-        val parts = h.split('.')
-        if (parts.size != 4) return false
-        val octets = IntArray(4)
-        for (i in 0..3) {
-            val part = parts[i]
-            if (part.isEmpty() || part.length > 3) return false
-            val value = part.toIntOrNull() ?: return false
-            if (value < 0 || value > 255) return false
-            octets[i] = value
+    private fun applyWifiBinding(socket: Socket) {
+        try {
+            bindToWifi(socket)
+        } catch (e: Exception) {
+            L.w(TAG, "No se pudo atar socket a WiFi: ${e.javaClass.simpleName}")
         }
-        return octets[0] == 10 && octets[1] == 2
+    }
+
+    /**
+     * Obtiene las direcciones candidatas para una salida directa. Un literal
+     * IPv4 se usa tal cual (sin DNS); un nombre se resuelve a todas sus
+     * direcciones y se ordenan IPv4 primero, sin duplicados.
+     */
+    private fun resolveDirectCandidates(host: String): List<String> {
+        val normalized = DirectRoutePolicy.normalizeHost(host) ?: return emptyList()
+        val octets = DirectRoutePolicy.parseIpv4(normalized)
+        if (octets != null) {
+            return listOf("${octets[0]}.${octets[1]}.${octets[2]}.${octets[3]}")
+        }
+        val resolved = resolveHost(normalized)
+        return DirectRoutePolicy.orderAddresses(
+            resolved.mapNotNull { it.hostAddress }
+        ).take(MAX_DIRECT_CANDIDATES)
+    }
+
+    /**
+     * Resuelve todas las direcciones del host y prueba cada una con timeout
+     * acotado, atando el socket a la WiFi física cuando existe. Devuelve el
+     * primer socket conectado o null. Los fallos solo registran host, IP,
+     * puerto y tipo de error: nunca contenido, cabeceras ni credenciales.
+     */
+    private fun connectDirect(host: String, port: Int): Socket? {
+        val addresses = try {
+            resolveDirectCandidates(host)
+        } catch (e: Exception) {
+            L.w(TAG, "No se pudo resolver $host: ${e.javaClass.simpleName}")
+            return null
+        }
+        if (addresses.isEmpty()) {
+            L.w(TAG, "Sin direcciones para $host")
+            return null
+        }
+        if (DirectRoutePolicy.isUprHostname(host)) {
+            for (address in addresses) {
+                routePolicy.rememberResolved(host, address)
+            }
+        }
+
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(DIRECT_TOTAL_TIMEOUT_MS.toLong())
+        for (address in addresses) {
+            val remainingMs = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
+            if (remainingMs <= 0) break
+            val timeoutMs = minOf(DIRECT_ATTEMPT_TIMEOUT_MS.toLong(), remainingMs).toInt()
+            val socket = Socket()
+            openSockets.add(socket)
+            try {
+                socket.sendBufferSize = 131072
+                socket.receiveBufferSize = 131072
+                socket.tcpNoDelay = true
+                socket.keepAlive = true
+                applyWifiBinding(socket)
+                socket.connect(InetSocketAddress(InetAddress.getByName(address), port), timeoutMs)
+                L.i(TAG, "Salida directa → $host → $address:$port")
+                return socket
+            } catch (e: Exception) {
+                L.w(TAG, "Fallo directo $host → $address:$port (${e.javaClass.simpleName})")
+                openSockets.remove(socket)
+                try { socket.close() } catch (_: IOException) {}
+            }
+        }
+        return null
     }
 
     @Throws(IOException::class)
@@ -250,30 +311,19 @@ class Socks5HttpBridge(
             if (!readFully(input, portBuf)) return
             val destPort = ((portBuf[0].toInt() and 0xFF) shl 8) or (portBuf[1].toInt() and 0xFF)
 
-            // Intranet UPR: el proxy corporativo no alcanza estas direcciones.
-            if (isDirectUprTarget(host)) {
-                L.i(TAG, "Salida directa UPR → $host:$destPort")
-                val target = Socket()
-                openSockets.add(target)
+            // Intranet UPR y rangos privados: el proxy corporativo no los alcanza.
+            if (routePolicy.isDirect(host)) {
+                val target = connectDirect(host, destPort)
+                if (target == null) {
+                    try { sendSocksReply(out, 0x05) } catch (_: IOException) {}
+                    return
+                }
                 try {
-                    target.sendBufferSize = 131072
-                    target.receiveBufferSize = 131072
-                    target.tcpNoDelay = true
-                    target.keepAlive = true
-                    val addr = InetSocketAddress(host, destPort)
-                    if (addr.isUnresolved) {
-                        L.w(TAG, "DNS no resuelve $host; salida directa cancelada")
-                        sendSocksReply(out, 0x05)
-                        return
-                    }
-                    target.connect(addr, CONNECT_TIMEOUT_MS)
                     sendSocksReply(out, 0x00)
                     counted = true
                     relay(client, input, out, target, target.getInputStream(), target.getOutputStream())
                 } catch (e: IOException) {
-                    L.w(TAG, "Error conectando directo a $host:$destPort: ${e.message}")
-                    try { sendSocksReply(out, 0x05) } catch (_: IOException) {}
-                    return
+                    L.w(TAG, "Error en salida directa $host:$destPort (${e.javaClass.simpleName})")
                 } finally {
                     openSockets.remove(target)
                     try { target.close() } catch (_: IOException) {}
@@ -297,6 +347,7 @@ class Socks5HttpBridge(
                 try {
                     proxy.sendBufferSize = 131072
                     proxy.receiveBufferSize = 131072
+                    applyWifiBinding(proxy)
                     var proxyAddr = InetSocketAddress(httpProxyHost, httpProxyPort)
                     if (proxyAddr.isUnresolved && fallbackHost != null) {
                         L.w(TAG, "DNS no resuelve $httpProxyHost; usando $fallbackHost")

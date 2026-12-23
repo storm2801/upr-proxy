@@ -6,6 +6,9 @@ clave pública embebida, elige el APK compatible con la firma instalada,
 descarga el archivo con reanudación y solo lo entrega al instalador tras
 comprobar tamaño, SHA-256, `versionCode`, paquete y firma del APK.
 
+La versión **2.1.1** mantiene el mismo esquema firmado, claves y reglas del
+manifiesto; solo publica la corrección de acceso directo a la intranet.
+
 Las versiones anteriores (como 2.0.4) no tienen este actualizador: pueden
 instalar 2.1.0 manualmente desde la release. A partir de 2.1.0 las versiones
 nuevas se avisan y aplican desde la app.
@@ -199,6 +202,9 @@ nuevo.
   firmado.
 - `UpdateNetworkTest` comprueba hosts y redirecciones permitidas, códigos de
   redirección y límites de lectura.
+- `DirectRoutePolicyTest` comprueba dominios UPR y señuelos, rangos IPv4
+  privados y sus bordes, validación estricta de IPv4, caché con TTL y
+  preferencia por IPv4 al ordenar direcciones.
 - `scripts/update-manifest.test.mjs` comprueba el mismo vector y la generación,
   firma y verificación del manifiesto.
 - La validación real de una descarga e instalación con la VPN y la WiFi de la

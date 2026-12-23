@@ -23,6 +23,7 @@
 | **Login automático** | Si el portal cautivo está pendiente, la app inicia sesión sola en la intranet. |
 | **Sin proxy manual** | No toques los ajustes de red del teléfono. La VPN se encarga de todo. |
 | **Actualizaciones firmadas** | Aviso al abrir, manifiesto firmado Ed25519, SHA-256, `versionCode` y firma del APK verificados antes de instalar. |
+| **Intranet directa** | El tráfico a `*.upr.edu.cu` y a los rangos IPv4 privados sale directo por la WiFi; el resto usa el proxy. |
 | **Tema claro y oscuro** | Cambia entre modo oscuro y claro desde el botón luna/sol de la cabecera, igual que en la app de escritorio. |
 
 ## Capturas

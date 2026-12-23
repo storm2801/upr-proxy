@@ -23,6 +23,7 @@
 | **Automatic login** | If the captive portal is still pending, the app signs in to the intranet for you. |
 | **No manual proxy** | Leave the phone's WiFi settings alone. The VPN handles everything. |
 | **Signed updates** | Launch prompt, Ed25519-signed manifest, SHA-256, `versionCode` and APK signature verified before installing. |
+| **Direct intranet** | Traffic to `*.upr.edu.cu` and private IPv4 ranges goes directly over WiFi; everything else uses the proxy. |
 | **Light and dark theme** | Switch between dark and light modes from the moon/sun button in the header, just like the desktop app. |
 
 ## Screenshot

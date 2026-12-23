@@ -1,8 +1,8 @@
 {
-  "versionCode": 70,
-  "versionName": "2.1.0",
-  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.1.0/UPRProxy-2.1.0.apk",
-  "changelog": "v2.1.0: actualizador con manifiesto firmado Ed25519, verificación de tamaño, SHA-256, versionCode y firma del APK, descarga reanudable con reintentos y aviso que recuerda la versión pospuesta.",
+  "versionCode": 71,
+  "versionName": "2.1.1",
+  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.1.1/UPRProxy-2.1.1.apk",
+  "changelog": "v2.1.1: acceso directo a la intranet UPR con todos los rangos IPv4 privados, resolución de múltiples direcciones con reintento por IP, caché temporal y sockets atados a la WiFi; el resto del tráfico sigue por el proxy.",
   "mandatory": false,
   "publishedAt": "2026-12-23"
 }
