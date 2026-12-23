@@ -69,10 +69,13 @@ class VpnTileService : TileService() {
 
         val running = ProxyStatus.vpnRunning.get()
         val iconRes = R.drawable.ic_notification
+        val subtitle = if (running) "Conectado" else "Desconectado"
 
         tile.icon = Icon.createWithResource(this, iconRes)
-        tile.subtitle = if (running) "Conectado" else "Desconectado"
-        tile.contentDescription = "UPR Proxy · ${tile.subtitle}"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            tile.subtitle = subtitle
+            tile.contentDescription = "UPR Proxy · $subtitle"
+        }
         tile.state = if (running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.updateTile()
     }
