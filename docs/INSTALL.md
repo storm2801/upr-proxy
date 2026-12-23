@@ -57,6 +57,7 @@ Pulsa **Conectar** y acepta el permiso de VPN. Cuando el estado cambie a **Conec
 - "Play Protect bloqueó" → repite el paso 2.
 - No conecta → usa Probar conexión en la app.
 - La VPN no se desconecta → espera 6 s. Si sigue, reinicia el teléfono.
+- La intranet de la UPR no carga con la VPN activa → actualiza a 2.1.1 o superior; el tráfico a `*.upr.edu.cu` y rangos privados sale directo por la WiFi.
 
 ## Actualizar
 

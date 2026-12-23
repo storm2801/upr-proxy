@@ -5,6 +5,13 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.1.1] - 2026-12-23
+
+### Corregido
+- **Acceso a la intranet de la UPR con la VPN activa**: el tráfico a `*.upr.edu.cu` y a todos los rangos IPv4 privados (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` y `169.254.0.0/16`) sale directamente por la WiFi, igual que en la app de escritorio, en vez de enviarse al proxy corporativo. El resto del tráfico sigue pasando por el proxy.
+- **Resolución y reintento de direcciones**: cada destino directo prueba todas las direcciones IPv4 (y luego IPv6) con timeout por intento y un límite total; si la primera IP no responde, prueba la siguiente. Los sockets se atan a la red WiFi física cuando existe y las IP resueltas para hosts de la UPR se recuerdan temporalmente (10 minutos) para conexiones que usen la IP literal.
+- **Diagnóstico sin datos sensibles**: los fallos directos solo registran host, IP, puerto y tipo de error; nunca cuerpos, cabeceras, cookies ni credenciales.
+
 ## [2.1.0] - 2026-12-23
 
 ### Añadido

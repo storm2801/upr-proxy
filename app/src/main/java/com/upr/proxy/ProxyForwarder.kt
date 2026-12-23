@@ -1,10 +1,16 @@
 package com.upr.proxy
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import org.amnezia.awg.hevtunnel.TProxyService
 import java.io.File
 import java.io.FileWriter
+import java.net.InetAddress
+import java.net.Socket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -39,6 +45,45 @@ class ProxyForwarder @JvmOverloads constructor(
 
     private val proxyPort: Int = port?.toIntOrNull() ?: 8080
 
+    /** Red WiFi física preferida para salir directo y llegar al proxy de la UPR. */
+    @Suppress("DEPRECATION")
+    private fun findWifiNetwork(): Network? {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return null
+        var fallback: Network? = null
+        try {
+            for (network in cm.allNetworks) {
+                val caps = cm.getNetworkCapabilities(network) ?: continue
+                if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) continue
+                if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return network
+                if (fallback == null) fallback = network
+            }
+        } catch (e: Exception) {
+            L.w(TAG, "No se pudieron listar redes WiFi: ${e.javaClass.simpleName}")
+        }
+        return fallback
+    }
+
+    private fun bindSocketToWifi(socket: Socket) {
+        val network = findWifiNetwork() ?: return
+        try {
+            network.bindSocket(socket)
+        } catch (e: Exception) {
+            L.w(TAG, "No se pudo atar socket a WiFi: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun resolveHostOnWifi(host: String): Array<InetAddress> {
+        val wifi = findWifiNetwork()
+        if (wifi != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                return wifi.getAllByName(host)
+            } catch (e: Exception) {
+                L.w(TAG, "DNS por WiFi falló para $host: ${e.javaClass.simpleName}")
+            }
+        }
+        return InetAddress.getAllByName(host)
+    }
+
     /**
      * Espera a que el puente local esté listo antes de considerar la VPN
      * conectada. Devuelve false si el puente no pudo arrancar.
@@ -70,7 +115,14 @@ class ProxyForwarder @JvmOverloads constructor(
 
             if (shutdownRequested) return
 
-            val b = Socks5HttpBridge(realHost, proxyPort, proxyUser, proxyPassword)
+            val b = Socks5HttpBridge(
+                realHost,
+                proxyPort,
+                proxyUser,
+                proxyPassword,
+                bindToWifi = { socket -> bindSocketToWifi(socket) },
+                resolveHost = { name -> resolveHostOnWifi(name) },
+            )
             localBridge = b
             bridge = b
             b.start()

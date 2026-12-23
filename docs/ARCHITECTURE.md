@@ -15,7 +15,8 @@ La app crea una VPN local que captura todo el tráfico IP, lo pasa por un SOCKS5
 | `MainActivity` | Formulario, verificación del proxy, métricas. |
 | `ProxyVpnService` | Crea la interfaz TUN, mantiene la notificación. |
 | `ProxyForwarder` | Arranca el puente SOCKS5 y el motor nativo. |
-| `Socks5HttpBridge` | SOCKS5 en 127.0.0.1:1080 → CONNECT al proxy. |
+| `Socks5HttpBridge` | SOCKS5 en 127.0.0.1:1080 → CONNECT al proxy; sale directo por WiFi para hosts UPR y rangos privados. |
+| `DirectRoutePolicy` | Política pura de salida directa: `upr.edu.cu`, IPv4 privadas y caché de IP resueltas con TTL. |
 | `ProxyStatus` | Estado global: conexiones, bytes, velocidad. |
 | `TestConnection` | CONNECT de prueba sin activar la VPN. |
 | `SecurePrefs` | Credenciales cifradas (AES-256-GCM). |
