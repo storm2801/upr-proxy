@@ -53,7 +53,27 @@ object UpdateDialog {
         v.findViewById<TextView>(R.id.tvCurrentVersion).text = getCurrentVersion(ctx)
         v.findViewById<TextView>(R.id.tvNewVersion).text = info.versionName
         v.findViewById<TextView>(R.id.tvPublishDate).text = formatDate(info.publishedAt, info.apkSize)
-        v.findViewById<TextView>(R.id.tvChangelog).text = formatChangelog(info.changelog)
+
+        // La sección de novedades es opcional: si el manifiesto no trae texto,
+        // se oculta completa y los botones quedan más cerca del borde inferior.
+        val summary = UpdateNotes.summary(info.changelog)
+        val notesHeader = v.findViewById<View>(R.id.notesHeader)
+        val tvChangelog = v.findViewById<TextView>(R.id.tvChangelog)
+        val tvNotesMore = v.findViewById<TextView>(R.id.tvNotesMore)
+        if (summary.text.isNotEmpty()) {
+            tvChangelog.text = summary.text
+            tvNotesMore.visibility = if (summary.hasMore) View.VISIBLE else View.GONE
+            if (summary.hasMore) {
+                val openNotes = View.OnClickListener {
+                    showFullNotes(ctx, info.versionName, info.changelog)
+                }
+                tvChangelog.setOnClickListener(openNotes)
+                tvNotesMore.setOnClickListener(openNotes)
+            }
+        } else {
+            notesHeader.visibility = View.GONE
+            tvChangelog.visibility = View.GONE
+        }
 
         var postponed = false
         fun notifyPostponed() {
@@ -97,15 +117,13 @@ object UpdateDialog {
         return listOf(dateText, sizeText).filter { it.isNotEmpty() }.joinToString(" · ")
     }
 
-    /** Normaliza el changelog: asegura que cada línea empiece con "• ". */
-    private fun formatChangelog(raw: String?): String {
-        val lines = raw.orEmpty().lineSequence()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .map { t -> "• " + t.replaceFirst(Regex("^[•\\-\\*]\\s*"), "") }
-            .toList()
-        return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
-            ?: "• Mejoras de rendimiento y estabilidad."
+    /** Muestra las notas completas, ya limpias de Markdown, en un diálogo con scroll. */
+    private fun showFullNotes(ctx: AppCompatActivity, versionName: String, raw: String?) {
+        AlertDialog.Builder(ctx)
+            .setTitle("Novedades de $versionName")
+            .setMessage(UpdateNotes.full(raw))
+            .setPositiveButton("Cerrar", null)
+            .show()
     }
 
     // ---------- 2. Diálogo pidiendo permiso para instalar APKs ----------

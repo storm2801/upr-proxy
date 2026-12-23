@@ -1,200 +1,233 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/dialog_update_bg"
     android:elevation="12dp"
-    android:orientation="vertical">
+    android:overScrollMode="never"
+    android:scrollbars="none">
 
-    <!-- HERO: cabecera verde con icono -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/dialog_update_header_bg"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="28dp"
-        android:paddingBottom="22dp">
+        android:orientation="vertical">
 
-        <FrameLayout
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:background="@drawable/bg_icon_badge">
-
-            <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_gravity="center"
-                android:contentDescription="actualizar"
-                android:src="@drawable/ic_update"
-                app:tint="@color/rich_black" />
-        </FrameLayout>
-
-        <TextView
-            android:id="@+id/tvTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:fontFamily="@font/outfit_semibold"
-            android:text="Actualización disponible"
-            android:textColor="@color/text"
-            android:textSize="19sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvSubtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/outfit_regular"
-            android:gravity="center"
-            android:text="Descarga segura: se verifica la firma oficial antes de instalar"
-            android:textColor="@color/text_soft"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <!-- CUERPO -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="22dp">
-
-        <!-- Comparación de versiones -->
+        <!-- HERO: cabecera verde compacta con icono -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
+            android:background="@drawable/dialog_update_header_bg"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp"
+            android:paddingTop="18dp"
+            android:paddingBottom="14dp">
 
-            <LinearLayout
-                android:layout_width="0dp"
+            <FrameLayout
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:background="@drawable/bg_icon_badge">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="actualizar"
+                    android:src="@drawable/ic_update"
+                    app:tint="@color/rich_black" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/tvTitle"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="@drawable/version_box_bg"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:layout_marginTop="10dp"
+                android:fontFamily="@font/outfit_semibold"
+                android:text="Actualización disponible"
+                android:textColor="@color/text"
+                android:textSize="18sp"
+                android:textStyle="bold" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/outfit_semibold"
-                    android:letterSpacing="0.08"
-                    android:text="INSTALADA"
-                    android:textColor="@color/text_hint"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvCurrentVersion"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:fontFamily="@font/outfit_semibold"
-                    android:text="2.0"
-                    android:textColor="@color/text_soft"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_gravity="center_vertical"
-                android:layout_marginHorizontal="6dp"
-                android:contentDescription="→"
-                android:src="@drawable/ic_arrow_right"
-                app:tint="@color/text_hint" />
-
-            <LinearLayout
-                android:layout_width="0dp"
+            <TextView
+                android:id="@+id/tvSubtitle"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="@drawable/version_box_highlight_bg"
+                android:layout_marginTop="3dp"
+                android:fontFamily="@font/outfit_regular"
                 android:gravity="center"
-                android:orientation="vertical"
-                android:padding="12dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/outfit_semibold"
-                    android:letterSpacing="0.08"
-                    android:text="NUEVA"
-                    android:textColor="@color/accent_text"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvNewVersion"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:fontFamily="@font/outfit_semibold"
-                    android:text="2.1"
-                    android:textColor="@color/text"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:text="Descarga segura: se verifica la firma oficial antes de instalar"
+                android:textColor="@color/text_soft"
+                android:textSize="11sp" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvPublishDate"
+        <!-- CUERPO -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="20dp"
-            android:fontFamily="@font/outfit_regular"
-            android:gravity="center"
-            android:text="Publicada el 10 de octubre de 2026"
-            android:textColor="@color/text_hint"
-            android:textSize="11sp" />
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="12dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:fontFamily="@font/outfit_semibold"
-            android:letterSpacing="0.1"
-            android:text="NOVEDADES"
-            android:textColor="@color/meadow"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            <!-- Comparación de versiones -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/tvChangelog"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
-            android:background="@drawable/changelog_bg"
-            android:ellipsize="end"
-            android:fontFamily="@font/outfit_regular"
-            android:lineSpacingExtra="5dp"
-            android:maxLines="10"
-            android:padding="14dp"
-            android:text="—"
-            android:textColor="@color/text_soft"
-            android:textSize="13sp" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/version_box_bg"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="10dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnUpdateNow"
-            style="@style/Widget.UPR.Button.Primary"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Actualizar ahora"
-            android:textSize="14sp"
-            app:cornerRadius="16dp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/outfit_semibold"
+                        android:letterSpacing="0.08"
+                        android:text="INSTALADA"
+                        android:textColor="@color/text_hint"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnUpdateLater"
-            style="@style/Widget.UPR.Button.Text"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="6dp"
-            android:text="Más tarde" />
+                    <TextView
+                        android:id="@+id/tvCurrentVersion"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/outfit_semibold"
+                        android:text="2.0"
+                        android:textColor="@color/text_soft"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center_vertical"
+                    android:layout_marginHorizontal="4dp"
+                    android:contentDescription="→"
+                    android:src="@drawable/ic_arrow_right"
+                    app:tint="@color/text_hint" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/version_box_highlight_bg"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="10dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/outfit_semibold"
+                        android:letterSpacing="0.08"
+                        android:text="NUEVA"
+                        android:textColor="@color/accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvNewVersion"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/outfit_semibold"
+                        android:text="2.1"
+                        android:textColor="@color/text"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvPublishDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp"
+                android:fontFamily="@font/outfit_regular"
+                android:gravity="center"
+                android:text="Publicada el 10 de octubre de 2026"
+                android:textColor="@color/text_hint"
+                android:textSize="11sp" />
+
+            <!-- Se oculta completa si el manifiesto no trae novedades. -->
+            <LinearLayout
+                android:id="@+id/notesHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/outfit_semibold"
+                    android:letterSpacing="0.1"
+                    android:text="NOVEDADES"
+                    android:textColor="@color/meadow"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvNotesMore"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:fontFamily="@font/outfit_semibold"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="2dp"
+                    android:text="Ver todo"
+                    android:textColor="@color/accent_text"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvChangelog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/changelog_bg"
+                android:ellipsize="end"
+                android:fontFamily="@font/outfit_regular"
+                android:lineSpacingExtra="3dp"
+                android:maxLines="3"
+                android:padding="12dp"
+                android:text="—"
+                android:textColor="@color/text_soft"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUpdateNow"
+                style="@style/Widget.UPR.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:text="Actualizar ahora"
+                android:textSize="14sp"
+                app:cornerRadius="16dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUpdateLater"
+                style="@style/Widget.UPR.Button.Text"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="2dp"
+                android:text="Más tarde" />
+
+        </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</ScrollView>
