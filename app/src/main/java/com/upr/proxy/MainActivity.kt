@@ -1,5 +1,8 @@
 package com.upr.proxy
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -8,6 +11,7 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.TransitionDrawable
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -22,6 +26,7 @@ import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
@@ -57,6 +62,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusPill: View
     private lateinit var heroSubtitle: TextView
     private var wasConnectedUi = false
+    private var btnTintAnim: ValueAnimator? = null
+    private var btnBgColor = 0
+    private var btnFgColor = 0
+    private var currentPillDrawable: Drawable? = null
 
     private lateinit var prefs: SharedPreferences
     private var isConnected = false
@@ -151,6 +160,9 @@ class MainActivity : AppCompatActivity() {
         busyBar = findViewById(R.id.busyBar)
         statusPill = findViewById(R.id.statusPill)
         heroSubtitle = findViewById(R.id.heroSubtitle)
+        btnBgColor = getColor(R.color.caribbean)
+        btnFgColor = getColor(R.color.rich_black)
+        currentPillDrawable = ContextCompat.getDrawable(this, R.drawable.bg_status_pill)
 
         configurarTema()
 
@@ -631,14 +643,16 @@ class MainActivity : AppCompatActivity() {
             else if (transitionTargetConnected) R.string.status_connecting else R.string.status_disconnecting
             btnToggle.isEnabled = false
             btnToggle.setText(label)
-            btnToggle.backgroundTintList = getColorStateList(R.color.pine)
-            btnToggle.setTextColor(getColor(R.color.ink_text))
-            btnToggle.iconTint = ColorStateList.valueOf(getColor(R.color.ink_text))
-            spinnerToggle?.indeterminateTintList = ColorStateList.valueOf(getColor(R.color.ink_text))
+            styleToggleButton(
+                bgColorRes = R.color.pine,
+                finalBgList = ColorStateList.valueOf(getColor(R.color.pine)),
+                fgColorRes = R.color.ink_text,
+            )
             txtStatusTitle.setText(label)
             txtStatusTitle.setTextColor(getColor(R.color.text))
             heroSubtitle.setTextColor(getColor(R.color.text_hint))
-            statusPill.setBackgroundResource(R.drawable.bg_status_pill)
+            setPillBackground(R.drawable.bg_status_pill)
+            pulsePill()
             statusDot.background = dotDrawable(R.drawable.dot_orange)
             statusOrb?.setState(StatusOrbView.State.BUSY)
             val wasLit = wasConnectedUi
@@ -654,13 +668,16 @@ class MainActivity : AppCompatActivity() {
         busyBar?.visibility = View.GONE
         if (isConnected) {
             btnToggle.setText(R.string.disconnect)
-            btnToggle.backgroundTintList = getColorStateList(R.color.btn_danger_bg)
-            btnToggle.setTextColor(getColor(R.color.danger_text))
-            btnToggle.iconTint = ColorStateList.valueOf(getColor(R.color.danger_text))
+            styleToggleButton(
+                bgColorRes = R.color.danger_bg,
+                finalBgList = getColorStateList(R.color.btn_danger_bg),
+                fgColorRes = R.color.danger_text,
+            )
             txtStatusTitle.setText(R.string.status_connected)
             txtStatusTitle.setTextColor(getColor(R.color.hero_lit_text))
             heroSubtitle.setTextColor(getColor(R.color.hero_lit_text_soft))
-            statusPill.setBackgroundResource(R.drawable.bg_status_pill_lit)
+            setPillBackground(R.drawable.bg_status_pill_lit)
+            pulsePill()
             statusDot.background = dotDrawable(R.drawable.dot_lit)
             statusOrb?.setState(StatusOrbView.State.CONNECTED)
             heroBackdrop?.setFailed(false)
@@ -674,14 +691,16 @@ class MainActivity : AppCompatActivity() {
                 .start()
         } else {
             btnToggle.setText(R.string.connect)
-            btnToggle.backgroundTintList = getColorStateList(R.color.caribbean)
-            btnToggle.setTextColor(getColor(R.color.rich_black))
-            btnToggle.iconTint = ColorStateList.valueOf(getColor(R.color.rich_black))
-            spinnerToggle?.indeterminateTintList = ColorStateList.valueOf(getColor(R.color.rich_black))
+            styleToggleButton(
+                bgColorRes = R.color.caribbean,
+                finalBgList = ColorStateList.valueOf(getColor(R.color.caribbean)),
+                fgColorRes = R.color.rich_black,
+            )
             txtStatusTitle.setText(R.string.status_disconnected)
             txtStatusTitle.setTextColor(getColor(R.color.text))
             heroSubtitle.setTextColor(getColor(R.color.text_hint))
-            statusPill.setBackgroundResource(R.drawable.bg_status_pill)
+            setPillBackground(R.drawable.bg_status_pill)
+            pulsePill()
             statusDot.background = dotDrawable(R.drawable.dot_red)
             statusOrb?.setState(StatusOrbView.State.IDLE)
             val wasLit = wasConnectedUi
@@ -695,6 +714,107 @@ class MainActivity : AppCompatActivity() {
             txtStatusSpeed.text = "0 B/s"
             txtStatusUptime.text = "—"
         }
+    }
+
+    /** Funde el color del botón principal entre estados sin saltos bruscos. */
+    private fun styleToggleButton(
+        bgColorRes: Int,
+        finalBgList: ColorStateList,
+        fgColorRes: Int,
+    ) {
+        val targetBg = getColor(bgColorRes)
+        val targetFg = getColor(fgColorRes)
+        btnTintAnim?.let { anim ->
+            btnTintAnim = null
+            anim.cancel()
+        }
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            btnToggle.backgroundTintList = finalBgList
+            btnToggle.setTextColor(targetFg)
+            btnToggle.iconTint = ColorStateList.valueOf(targetFg)
+            spinnerToggle?.indeterminateTintList = ColorStateList.valueOf(targetFg)
+            btnBgColor = targetBg
+            btnFgColor = targetFg
+            return
+        }
+        val fromBg = btnBgColor
+        val fromFg = btnFgColor
+        if (fromBg == targetBg && fromFg == targetFg) {
+            btnToggle.backgroundTintList = finalBgList
+            return
+        }
+        val anim = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 320L
+            interpolator = DecelerateInterpolator(1.4f)
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                val bg = blendColor(fromBg, targetBg, t)
+                val fg = blendColor(fromFg, targetFg, t)
+                btnBgColor = bg
+                btnFgColor = fg
+                btnToggle.backgroundTintList = ColorStateList.valueOf(bg)
+                btnToggle.setTextColor(fg)
+                btnToggle.iconTint = ColorStateList.valueOf(fg)
+                spinnerToggle?.indeterminateTintList = ColorStateList.valueOf(fg)
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (btnTintAnim !== animation) return
+                    btnTintAnim = null
+                    btnToggle.backgroundTintList = finalBgList
+                    btnToggle.setTextColor(targetFg)
+                    btnToggle.iconTint = ColorStateList.valueOf(targetFg)
+                    spinnerToggle?.indeterminateTintList = ColorStateList.valueOf(targetFg)
+                    btnBgColor = targetBg
+                    btnFgColor = targetFg
+                }
+            })
+        }
+        btnTintAnim = anim
+        anim.start()
+    }
+
+    /** Funde el fondo de la píldora de estado entre el tema normal y el conectado. */
+    private fun setPillBackground(res: Int) {
+        val next = ContextCompat.getDrawable(this, res)?.mutate() ?: return
+        val prev = currentPillDrawable
+        currentPillDrawable = next
+        if (prev == null || !ValueAnimator.areAnimatorsEnabled()) {
+            statusPill.background = next
+            return
+        }
+        val transition = TransitionDrawable(arrayOf(prev, next)).apply {
+            isCrossFadeEnabled = true
+        }
+        statusPill.background = transition
+        transition.startTransition(360)
+        statusPill.postDelayed({
+            if (currentPillDrawable === next) statusPill.background = next
+        }, 380L)
+    }
+
+    /** Pequeño realce de la píldora al cambiar de estado. */
+    private fun pulsePill() {
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        statusPill.animate().cancel()
+        statusPill.scaleX = 0.94f
+        statusPill.scaleY = 0.94f
+        statusPill.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(280L)
+            .setInterpolator(DecelerateInterpolator(1.6f))
+            .start()
+    }
+
+    private fun blendColor(from: Int, to: Int, t: Float): Int {
+        val tt = t.coerceIn(0f, 1f)
+        val inv = 1f - tt
+        val a = (((from ushr 24) and 0xFF) * inv + ((to ushr 24) and 0xFF) * tt).toInt().coerceIn(0, 255)
+        val r = (((from ushr 16) and 0xFF) * inv + ((to ushr 16) and 0xFF) * tt).toInt().coerceIn(0, 255)
+        val g = (((from ushr 8) and 0xFF) * inv + ((to ushr 8) and 0xFF) * tt).toInt().coerceIn(0, 255)
+        val b = (((from and 0xFF) * inv) + ((to and 0xFF) * tt)).toInt().coerceIn(0, 255)
+        return (a shl 24) or (r shl 16) or (g shl 8) or b
     }
 
     // ---------- Tema claro / oscuro ----------
