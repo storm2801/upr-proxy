@@ -220,10 +220,23 @@ class DevMenuActivity : AppCompatActivity() {
     // ---------- Actualización ----------
 
     private fun buscarActualizacion(mostrarSiAlDia: Boolean) {
-        UpdateChecker.check(this) { hasUpdate, info, err ->
+        UpdateChecker.check(this, true) { hasUpdate, info, err ->
             when {
-                err != null -> ErrorDialog.show(this@DevMenuActivity, "No se pudo comprobar", "$err\n\nVerifica tu conexión a internet.", "Entendido", null, null, null)
-                hasUpdate && info != null -> UpdateDialog.showAvailable(this@DevMenuActivity, info) { lanzarActualizacion(info) }
+                err != null -> ErrorDialog.show(
+                    this@DevMenuActivity,
+                    "No se pudo comprobar",
+                    err,
+                    "Entendido",
+                    null,
+                    null,
+                    null,
+                )
+                hasUpdate && info != null -> UpdateDialog.showAvailable(
+                    this@DevMenuActivity,
+                    info,
+                    { lanzarActualizacion(info) },
+                    { UpdateChecker.postpone(this@DevMenuActivity, info) },
+                )
                 mostrarSiAlDia -> Toast.makeText(this, "✅ Ya tienes la última versión", Toast.LENGTH_SHORT).show()
             }
         }
@@ -254,7 +267,7 @@ class DevMenuActivity : AppCompatActivity() {
 
         val prog: Dialog = UpdateDialog.showProgress(this, info.versionName)
 
-        UpdateDownloader.download(this, info.apkUrl, info.versionName, object : UpdateDownloader.Callback {
+        UpdateDownloader.download(this, info, object : UpdateDownloader.Callback {
             override fun onProgress(percent: Int, downloaded: Long, total: Long) {
                 UpdateDialog.updateProgress(prog, percent, downloaded, total)
             }
@@ -268,7 +281,15 @@ class DevMenuActivity : AppCompatActivity() {
 
             override fun onError(message: String?) {
                 runCatching { prog.dismiss() }
-                ErrorDialog.show(this@DevMenuActivity, "Error al descargar", "No se pudo descargar el APK:\n\n$message", "Entendido", null, null, null)
+                ErrorDialog.show(
+                    this@DevMenuActivity,
+                    "Error al descargar",
+                    "No se pudo descargar el APK:\n\n$message",
+                    "Reintentar",
+                    Runnable { descargarEInstalar(info) },
+                    "Cancelar",
+                    null,
+                )
             }
         })
     }

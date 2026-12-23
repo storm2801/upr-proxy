@@ -22,7 +22,7 @@
 | **Un botón** | Escribe usuario y contraseña una vez. Después solo pulsas **Conectar**. |
 | **Login automático** | Si el portal cautivo está pendiente, la app inicia sesión sola en la intranet. |
 | **Sin proxy manual** | No toques los ajustes de red del teléfono. La VPN se encarga de todo. |
-| **Actualizaciones firmadas** | La app verifica la firma del APK antes de instalar una versión nueva. |
+| **Actualizaciones firmadas** | Aviso al abrir, manifiesto firmado Ed25519, SHA-256, `versionCode` y firma del APK verificados antes de instalar. |
 | **Tema claro y oscuro** | Cambia entre modo oscuro y claro desde el botón luna/sol de la cabecera, igual que en la app de escritorio. |
 
 ## Capturas
@@ -128,6 +128,7 @@ El APK firmado queda en `app/build/outputs/apk/release/`.
 | [Configuración](docs/SETUP.md) | Entorno de desarrollo |
 | [Ramas y versiones](docs/BRANCHES.md) | Flujo de trabajo del repo |
 | [CI/CD](docs/CI-CD.md) | Compilación y releases automáticos |
+| [Actualizaciones firmadas](docs/ACTUALIZACIONES.md) | Manifiesto Ed25519, claves y verificación de APK |
 
 ## Créditos
 

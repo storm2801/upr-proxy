@@ -1,8 +1,8 @@
 {
-  "versionCode": 69,
-  "versionName": "2.0.4",
-  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.0.4/UPRProxy-2.0.4.apk",
-  "changelog": "v2.0.4: animaciones de conexión y desconexión más completas (anillos dobles, brillo diagonal y pulso del orbe), fundido suave de colores y botón, y paleta conectada más nítida en tema claro y oscuro.",
+  "versionCode": 70,
+  "versionName": "2.1.0",
+  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.1.0/UPRProxy-2.1.0.apk",
+  "changelog": "v2.1.0: actualizador con manifiesto firmado Ed25519, verificación de tamaño, SHA-256, versionCode y firma del APK, descarga reanudable con reintentos y aviso que recuerda la versión pospuesta.",
   "mandatory": false,
-  "publishedAt": "2026-12-22"
+  "publishedAt": "2026-12-23"
 }

@@ -31,6 +31,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Configurar Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Caché de Gradle
         uses: actions/cache@v4
         with:
@@ -149,6 +154,53 @@ jobs:
           sha256sum UPRProxy-*.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
+      - name: Preparar notas y versión
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle | head -1)
+          VERSION_CODE=$(grep -oP 'versionCode\s+\K[0-9]+' app/build.gradle | head -1)
+          awk -v header="## [$VERSION]" '
+            index($0, header) == 1 { found = 1; next }
+            found && index($0, "## [") == 1 { exit }
+            found { lines[++n] = $0; if ($0 != "") last = n }
+            END { for (i = 1; i <= last; i++) print lines[i] }
+          ' CHANGELOG.md | sed -e 's/^### //' > release-notes.txt
+          if [ ! -s release-notes.txt ]; then
+            printf 'Mejoras y correcciones de la versión %s.\n' "$VERSION" > release-notes.txt
+          fi
+          MANDATORY=false
+          if grep -q '^\[MANDATORY\]' release-notes.txt; then
+            MANDATORY=true
+            sed -i 's/^\[MANDATORY\][[:space:]]*//' release-notes.txt
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "mandatory=$MANDATORY" >> "$GITHUB_OUTPUT"
+          cat release-notes.txt
+
+      - name: Generar, firmar y verificar el manifiesto
+        shell: bash
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          args=(
+            build
+            --release-dir .
+            --out-dir .
+            --version "${{ steps.meta.outputs.version }}"
+            --version-code "${{ steps.meta.outputs.version_code }}"
+            --notes-file release-notes.txt
+            --key-id android-2026-01
+          )
+          if [ "${{ steps.meta.outputs.mandatory }}" = "true" ]; then
+            args+=(--mandatory)
+          fi
+          node scripts/update-manifest.mjs "${args[@]}"
+          node scripts/update-manifest.mjs verify --manifest manifest.json --sig manifest.json.sig
+
       - name: Guardar APK como artefacto
         uses: actions/upload-artifact@v4
         with:
@@ -156,6 +208,8 @@ jobs:
           path: |
             UPRProxy-*.apk
             SHA256SUMS.txt
+            manifest.json
+            manifest.json.sig
           retention-days: 90
           if-no-files-found: error
 
@@ -163,9 +217,35 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          body_path: release-notes.txt
           files: |
             UPRProxy-*.apk
             SHA256SUMS.txt
-          generate_release_notes: true
+            manifest.json
+            manifest.json.sig
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verificar el manifiesto publicado
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p published
+          for attempt in 1 2 3 4 5; do
+            if gh release download "$GITHUB_REF_NAME" \
+              --repo "$GITHUB_REPOSITORY" \
+              --pattern manifest.json \
+              --pattern manifest.json.sig \
+              --dir published --clobber; then
+              break
+            fi
+            sleep 3
+          done
+          cmp manifest.json published/manifest.json
+          cmp manifest.json.sig published/manifest.json.sig
+          node scripts/update-manifest.mjs verify \
+            --manifest published/manifest.json \
+            --sig published/manifest.json.sig

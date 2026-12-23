@@ -140,6 +140,7 @@ class CampusHttp private constructor() {
         }
 
         @JvmStatic
+        @JvmOverloads
         @Throws(Exception::class)
         fun open(
             ctx: Context,
@@ -147,6 +148,7 @@ class CampusHttp private constructor() {
             accept: String,
             connectTimeoutMs: Int,
             readTimeoutMs: Int,
+            rangeFrom: Long = -1L,
         ): Response {
             val prefs = SecurePrefs.get(ctx)
             var host = prefs.getString("server", DEFAULT_PROXY)
@@ -174,13 +176,14 @@ class CampusHttp private constructor() {
                         accept,
                         connectTimeoutMs,
                         readTimeoutMs,
+                        rangeFrom,
                         candidate,
                         port,
                         user,
                         pass,
                     )
                 } catch (e: ProxyAuthException) {
-                    throw IOException(e.message)
+                    throw UpdateNetwork.NonRetryableException(e.message ?: "Credenciales del proxy incorrectas")
                 } catch (e: Exception) {
                     lastError = e
                     L.w(TAG, "No se pudo salir por $candidate:$port: ${e.message}")
@@ -195,18 +198,23 @@ class CampusHttp private constructor() {
             accept: String,
             connectTimeoutMs: Int,
             readTimeoutMs: Int,
+            rangeFrom: Long,
             proxyHost: String,
             proxyPort: Int,
             user: String,
             pass: String,
         ): Response {
+            if (!UpdateNetwork.isAllowedGithubUrl(url)) {
+                throw UpdateNetwork.NonRetryableException("Host de actualización no permitido")
+            }
             var current = url
-            for (redirects in 0..6) {
+            for (redirects in 0..10) {
                 val response = requestOnce(
                     current,
                     accept,
                     connectTimeoutMs,
                     readTimeoutMs,
+                    rangeFrom,
                     proxyHost,
                     proxyPort,
                     user,
@@ -214,20 +222,34 @@ class CampusHttp private constructor() {
                 )
                 val redirectUrl = response.redirectUrl
                 if (redirectUrl != null) {
+                    val code = response.statusCode
                     response.close()
-                    current = URL(current, redirectUrl)
+                    if (!UpdateNetwork.isRedirect(code)) {
+                        throw UpdateNetwork.HttpStatusException(code, "HTTP $code")
+                    }
+                    val next = try {
+                        URL(current, redirectUrl)
+                    } catch (_: Exception) {
+                        throw UpdateNetwork.NonRetryableException("Redirección inválida")
+                    }
+                    if (!UpdateNetwork.isAllowedGithubUrl(next)) {
+                        throw UpdateNetwork.NonRetryableException("Redirección a un host no permitido")
+                    }
+                    current = next
                     continue
                 }
-                if (response.statusCode != 200) {
+                if (response.statusCode != 200 && response.statusCode != 206) {
+                    val code = response.statusCode
                     val status = response.statusLine
                     response.close()
-                    throw IOException(
-                        "HTTP ${response.statusCode}" + if (status != null) " ($status)" else "",
+                    throw UpdateNetwork.HttpStatusException(
+                        code,
+                        "HTTP $code" + if (status != null) " ($status)" else "",
                     )
                 }
                 return response
             }
-            throw IOException("Demasiadas redirecciones")
+            throw UpdateNetwork.NonRetryableException("Demasiadas redirecciones")
         }
 
         @Throws(Exception::class)
@@ -236,6 +258,7 @@ class CampusHttp private constructor() {
             accept: String,
             connectTimeoutMs: Int,
             readTimeoutMs: Int,
+            rangeFrom: Long,
             proxyHost: String,
             proxyPort: Int,
             user: String,
@@ -302,6 +325,9 @@ class CampusHttp private constructor() {
                 req.append("User-Agent: ").append(USER_AGENT).append("\r\n")
                 req.append("Accept: ").append(accept).append("\r\n")
                 req.append("Accept-Encoding: identity\r\n")
+                if (rangeFrom >= 0) {
+                    req.append("Range: bytes=").append(rangeFrom).append("-\r\n")
+                }
                 req.append("Connection: close\r\n\r\n")
                 out.write(req.toString().toByteArray(StandardCharsets.UTF_8))
                 out.flush()

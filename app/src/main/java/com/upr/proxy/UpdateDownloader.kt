@@ -1,22 +1,30 @@
 package com.upr.proxy
 
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
+import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 
+/**
+ * Descarga un APK descrito por un manifiesto firmado.
+ *
+ * Usa un archivo `.part` reanudable con `Range`, reintenta fallos de red con
+ * espera creciente y solo entrega el archivo final tras comprobar tamaño,
+ * SHA-256, `versionCode` y firma del APK.
+ */
 object UpdateDownloader {
     private const val TAG = "UpdateDownloader"
-    private const val TIMEOUT_MS = 15000
+    private const val MAX_ATTEMPTS = 4
+    private const val CONNECT_TIMEOUT_MS = 15_000
+    private const val READ_TIMEOUT_MS = 30_000
+    private const val BUFFER_SIZE = 16 * 1024
+    private const val APK_MIME = "application/vnd.android.package-archive"
+    private const val HEX = "0123456789abcdef"
     private val pool = Executors.newSingleThreadExecutor()
     private val ui = Handler(Looper.getMainLooper())
 
@@ -26,187 +34,223 @@ object UpdateDownloader {
         fun onError(message: String?)
     }
 
+    private class VerificationException(message: String) : Exception(message)
+
     @JvmStatic
-    fun download(ctx: Context, apkUrl: String, versionName: String, cb: Callback) {
+    fun download(ctx: Context, info: UpdateInfo, cb: Callback) {
         val app = ctx.applicationContext
         pool.submit {
-            var conn: HttpURLConnection? = null
             try {
-                val dir = File(app.cacheDir, "updates")
-                if (!dir.exists()) dir.mkdirs()
-
-                val out = File(dir, "UPRProxy-$versionName.apk")
-                if (out.exists()) out.delete()
-
-                var total: Long = -1
-                val useProxy = CampusHttp.shouldUseProxy(app)
-                if (useProxy) {
-                    L.i(TAG, "Descargando a través del proxy de la UPR")
-                    CampusHttp.open(
-                        app,
-                        apkUrl,
-                        "application/vnd.android.package-archive",
-                        TIMEOUT_MS,
-                        TIMEOUT_MS
-                    ).use { r ->
-                        total = r.contentLength
-                        L.i(TAG, "Descargando " + (total / 1024 / 1024) + " MB")
-                        r.stream.use { input ->
-                            FileOutputStream(out).use { fos ->
-                                copyWithProgress(input, total, fos, cb)
-                            }
-                        }
-                    }
-                } else {
-                    val url = URL(apkUrl)
-                    conn = (url.openConnection() as HttpURLConnection).apply {
-                        connectTimeout = TIMEOUT_MS
-                        readTimeout = TIMEOUT_MS
-                        instanceFollowRedirects = true
-                        setRequestProperty("Accept", "application/vnd.android.package-archive")
-                    }
-
-                    val code = conn.responseCode
-                    if (code != 200) {
-                        ui.post { cb.onError("HTTP $code") }
-                        return@submit
-                    }
-
-                    total = conn.contentLengthLong
-                    L.i(TAG, "Descargando " + (total / 1024 / 1024) + " MB")
-
-                    conn.inputStream.use { input ->
-                        FileOutputStream(out).use { fos ->
-                            copyWithProgress(input, total, fos, cb)
-                        }
-                    }
-                }
-
-                // VERIFICACIÓN 1: Tamaño
-                if (total > 0 && out.length() != total) {
-                    out.delete()
-                    ui.post { cb.onError("Descarga incompleta (Tamaño incorrecto)") }
-                    return@submit
-                }
-                // VERIFICACIÓN 2: Magic Bytes (Asegurar que es un APK real y no una página de error del proxy)
-                try {
-                    FileInputStream(out).use { fis ->
-                        val header = ByteArray(4)
-                        if (fis.read(header) != 4 ||
-                            header[0] != 0x50.toByte() ||
-                            header[1] != 0x4B.toByte() ||
-                            header[2] != 0x03.toByte() ||
-                            header[3] != 0x04.toByte()
-                        ) {
-                            out.delete()
-                            ui.post { cb.onError("El archivo está corrupto (bloqueado por la red). Intenta de nuevo o descárgalo desde el navegador.") }
-                            return@submit
-                        }
-                    }
-                } catch (_: Exception) {
-                    out.delete()
-                    ui.post { cb.onError("Error al verificar el archivo descargado.") }
-                    return@submit
-                }
-                // VERIFICACIÓN 3: Firma (misma huella digital que la app instalada)
-                if (!firmaCoincide(app, out)) {
-                    out.delete()
-                    ui.post { cb.onError("El APK descargado no está firmado con la clave oficial de UPR Proxy.") }
-                    return@submit
-                }
-
-                ui.post { cb.onComplete(out) }
-            } catch (e: Exception) {
-                L.e(TAG, "Error descargando APK", e)
-                ui.post { cb.onError(e.message) }
-            } finally {
-                conn?.disconnect()
+                val apk = downloadBlocking(app, info, cb)
+                ui.post { cb.onComplete(apk) }
+            } catch (error: Exception) {
+                L.w(TAG, "Descarga fallida: ${error.message}")
+                ui.post { cb.onError(error.message ?: "No se pudo descargar la actualización") }
             }
         }
     }
 
-    private fun copyWithProgress(
-        input: InputStream,
-        total: Long,
-        fos: FileOutputStream,
-        cb: Callback
+    private fun downloadBlocking(app: Context, info: UpdateInfo, cb: Callback): File {
+        if (info.apkSize <= 0 || info.apkSha256.length != 64) {
+            throw VerificationException("Los datos de la actualización no son válidos.")
+        }
+        val dir = File(app.cacheDir, "updates")
+        if (!dir.exists() && !dir.mkdirs()) {
+            throw IOException("No se pudo preparar la carpeta de descargas.")
+        }
+        if (!dir.isDirectory) {
+            throw IOException("No se pudo preparar la carpeta de descargas.")
+        }
+
+        val baseName = "UPRProxy-${info.versionName}.apk"
+        val finalFile = File(dir, baseName)
+        val partFile = File(dir, "$baseName.part")
+        cleanupOldFiles(dir, baseName)
+
+        var lastError: Exception? = null
+        for (attempt in 1..MAX_ATTEMPTS) {
+            try {
+                if (!partFile.isFile || partFile.length() != info.apkSize) {
+                    downloadAttempt(app, info, partFile, cb)
+                }
+                return finalizeDownload(app, info, partFile, finalFile)
+            } catch (error: VerificationException) {
+                partFile.delete()
+                finalFile.delete()
+                throw error
+            } catch (error: UpdateNetwork.HttpStatusException) {
+                if (error.statusCode == 416) {
+                    partFile.delete()
+                } else if (!isRetryableHttp(error.statusCode)) {
+                    partFile.delete()
+                    throw error
+                }
+                if (attempt == MAX_ATTEMPTS) throw error
+                lastError = error
+            } catch (error: UpdateNetwork.NonRetryableException) {
+                throw error
+            } catch (error: IOException) {
+                if (attempt == MAX_ATTEMPTS) throw error
+                lastError = error
+            } catch (error: Exception) {
+                throw error
+            }
+            if (attempt < MAX_ATTEMPTS) {
+                L.i(
+                    TAG,
+                    "Reintentando descarga (${attempt + 1}/$MAX_ATTEMPTS): ${lastError?.message}",
+                )
+                sleepBackoff(attempt)
+            }
+        }
+        throw lastError ?: IOException("No se pudo descargar la actualización.")
+    }
+
+    private fun downloadAttempt(
+        app: Context,
+        info: UpdateInfo,
+        partFile: File,
+        cb: Callback,
     ) {
-        val buf = ByteArray(8192)
-        var downloaded = 0L
-        var lastPercent = -1
-        while (true) {
-            val n = input.read(buf)
-            if (n == -1) break
-            fos.write(buf, 0, n)
-            downloaded += n
-            if (total > 0) {
-                val pct = ((downloaded * 100) / total).toInt()
-                if (pct != lastPercent) {
-                    lastPercent = pct
-                    val fpct = pct
-                    val fdown = downloaded
-                    ui.post { cb.onProgress(fpct, fdown, total) }
+        val expected = info.apkSize
+        var existing = if (partFile.isFile) partFile.length() else 0L
+        if (existing > expected) {
+            partFile.delete()
+            existing = 0L
+        }
+        if (existing == expected && existing > 0) return
+
+        val rangeStart = if (existing > 0) existing else -1L
+        UpdateNetwork.open(
+            app,
+            info.apkUrl,
+            APK_MIME,
+            CONNECT_TIMEOUT_MS,
+            READ_TIMEOUT_MS,
+            rangeStart,
+        ).use { response ->
+            val code = response.statusCode
+            if (code == 206 && existing == 0L) {
+                throw IOException("El servidor envió una respuesta parcial inesperada.")
+            }
+            val append = code == 206 && existing > 0
+            val start = if (append) existing else 0L
+            val remainingExpected = expected - start
+            if (response.contentLength >= 0 && response.contentLength != remainingExpected) {
+                partFile.delete()
+                throw IOException("El tamaño anunciado no coincide con el manifiesto.")
+            }
+
+            var downloaded = start
+            var lastPercent = -1
+            if (start > 0) {
+                val initialPercent = ((start * 100) / expected).toInt().coerceIn(0, 100)
+                lastPercent = initialPercent
+                ui.post { cb.onProgress(initialPercent, start, expected) }
+            }
+            FileOutputStream(partFile, append).use { output ->
+                response.stream.use { input ->
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        downloaded += read
+                        if (downloaded > expected) {
+                            partFile.delete()
+                            throw IOException("La descarga supera el tamaño del manifiesto.")
+                        }
+                        output.write(buffer, 0, read)
+                        val percent = ((downloaded * 100) / expected).toInt().coerceIn(0, 100)
+                        if (percent != lastPercent) {
+                            lastPercent = percent
+                            ui.post { cb.onProgress(percent, downloaded, expected) }
+                        }
+                    }
+                    output.flush()
                 }
             }
+            if (downloaded != expected) {
+                throw IOException("La descarga se interrumpió antes de completarse.")
+            }
         }
     }
 
-    /**
-     * Compara la huella SHA-256 de la firma del APK descargado con la de la
-     * app instalada. Android exige la misma firma para poder actualizar, así
-     * que comprobarlo antes evita instalar APKs de otra clave o manipulados.
-     */
-    private fun firmaCoincide(ctx: Context, apk: File): Boolean {
-        return try {
-            val pm = ctx.packageManager
-            val propias = firmasDe(pm, ctx.packageName, null)
-            val descargadas = firmasDe(pm, ctx.packageName, apk.absolutePath)
-            if (propias == null || descargadas == null || propias.isEmpty() || descargadas.isEmpty()) {
-                return false
+    private fun finalizeDownload(
+        app: Context,
+        info: UpdateInfo,
+        partFile: File,
+        finalFile: File,
+    ): File {
+        if (!partFile.isFile || partFile.length() != info.apkSize) {
+            throw VerificationException("La descarga está incompleta.")
+        }
+        val actualHash = sha256Hex(partFile)
+        if (!actualHash.equals(info.apkSha256, ignoreCase = true)) {
+            L.w(TAG, "SHA-256 descargado no coincide: $actualHash")
+            throw VerificationException("El APK descargado no coincide con el manifiesto firmado.")
+        }
+        if (finalFile.exists() && !finalFile.delete()) {
+            throw IOException("No se pudo reemplazar el APK anterior.")
+        }
+        if (!partFile.renameTo(finalFile)) {
+            try {
+                partFile.copyTo(finalFile, overwrite = true)
+                partFile.delete()
+            } catch (error: Exception) {
+                finalFile.delete()
+                throw IOException("No se pudo preparar el APK descargado.", error)
             }
-            val oficiales = HashSet<String>()
-            for (s in propias) {
-                oficiales.add(huella(s))
+        }
+        val signingError = AppSigning.verifyApk(app, finalFile, info.versionCode)
+        if (signingError != null) {
+            finalFile.delete()
+            throw VerificationException(signingError)
+        }
+        L.i(TAG, "APK verificado: ${info.apkName} (${info.versionName}, ${info.versionCode})")
+        return finalFile
+    }
+
+    private fun cleanupOldFiles(dir: File, baseName: String) {
+        val keepPart = "$baseName.part"
+        for (file in dir.listFiles() ?: return) {
+            if (!file.isFile) continue
+            val name = file.name
+            if (name == baseName || name == keepPart) continue
+            if (name.endsWith(".apk") || name.endsWith(".apk.part")) {
+                file.delete()
             }
-            for (s in descargadas) {
-                if (!oficiales.contains(huella(s))) {
-                    return false
-                }
-            }
-            true
-        } catch (e: Exception) {
-            L.w(TAG, "No se pudo verificar la firma del APK: " + e.message)
-            false
         }
     }
 
-    @Throws(Exception::class)
-    private fun firmasDe(pm: PackageManager, pkg: String, apkPath: String?): Array<android.content.pm.Signature>? {
-        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            PackageManager.GET_SIGNING_CERTIFICATES
-        } else {
-            @Suppress("DEPRECATION")
-            PackageManager.GET_SIGNATURES
-        }
-        val pi = if (apkPath == null) {
-            pm.getPackageInfo(pkg, flags)
-        } else {
-            pm.getPackageArchiveInfo(apkPath, flags)
-        } ?: return null
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            pi.signingInfo?.apkContentsSigners
-        } else {
-            @Suppress("DEPRECATION")
-            pi.signatures
+    private fun isRetryableHttp(code: Int): Boolean = code == 408 || code == 429 || code >= 500
+
+    private fun sleepBackoff(attempt: Int) {
+        val delayMs = 1000L shl (attempt - 1).coerceAtMost(4)
+        try {
+            Thread.sleep(delayMs)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw IOException("Descarga interrumpida.")
         }
     }
 
-    @Throws(Exception::class)
-    private fun huella(s: android.content.pm.Signature): String {
-        val md = MessageDigest.getInstance("SHA-256")
-        val hash = md.digest(s.toByteArray())
-        return buildString(hash.size * 2) {
-            for (b in hash) append(String.format("%02x", b))
+    private fun sha256Hex(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input ->
+            val buffer = ByteArray(BUFFER_SIZE)
+            while (true) {
+                val read = input.read(buffer)
+                if (read == -1) break
+                digest.update(buffer, 0, read)
+            }
         }
+        val bytes = digest.digest()
+        val out = CharArray(bytes.size * 2)
+        for (index in bytes.indices) {
+            val value = bytes[index].toInt() and 0xFF
+            out[index * 2] = HEX[value ushr 4]
+            out[index * 2 + 1] = HEX[value and 0x0F]
+        }
+        return String(out)
     }
 }

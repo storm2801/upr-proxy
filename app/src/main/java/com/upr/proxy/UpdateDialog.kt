@@ -29,34 +29,72 @@ object UpdateDialog {
     // ---------- 1. Diálogo de nueva versión disponible ----------
 
     @JvmStatic
-    fun showAvailable(ctx: AppCompatActivity, info: UpdateInfo, onUpdatePressed: Runnable) {
+    fun showAvailable(
+        ctx: AppCompatActivity,
+        info: UpdateInfo,
+        onUpdatePressed: Runnable,
+        onPostponed: Runnable,
+    ) {
         val d = Dialog(ctx).apply { requestWindowFeature(Window.FEATURE_NO_TITLE) }
         val v = LayoutInflater.from(ctx).inflate(R.layout.dialog_update_available, null)
         d.setContentView(v)
         styleDialog(ctx, d, 0.9f)
 
+        // `mandatory` solo cambia el texto y el énfasis: «Más tarde» sigue
+        // disponible siempre y el diálogo nunca bloquea la app.
+        v.findViewById<TextView>(R.id.tvTitle).text =
+            if (info.mandatory) "Actualización importante" else "Actualización disponible"
+        v.findViewById<TextView>(R.id.tvSubtitle).text =
+            if (info.mandatory) {
+                "Actualización importante: se recomienda instalar pronto. Puedes posponerla."
+            } else {
+                "Descarga segura: se verifica la firma oficial antes de instalar"
+            }
         v.findViewById<TextView>(R.id.tvCurrentVersion).text = getCurrentVersion(ctx)
         v.findViewById<TextView>(R.id.tvNewVersion).text = info.versionName
-        v.findViewById<TextView>(R.id.tvPublishDate).text = formatDate(info.publishedAt)
+        v.findViewById<TextView>(R.id.tvPublishDate).text = formatDate(info.publishedAt, info.apkSize)
         v.findViewById<TextView>(R.id.tvChangelog).text = formatChangelog(info.changelog)
 
-        v.findViewById<MaterialButton>(R.id.btnUpdateNow).setOnClickListener {
-            d.dismiss(); onUpdatePressed.run()
+        var postponed = false
+        fun notifyPostponed() {
+            if (!postponed) {
+                postponed = true
+                onPostponed.run()
+            }
         }
-        v.findViewById<MaterialButton>(R.id.btnUpdateLater).setOnClickListener { d.dismiss() }
 
-        d.setCancelable(!info.mandatory)
+        v.findViewById<MaterialButton>(R.id.btnUpdateNow).setOnClickListener {
+            postponed = true
+            d.dismiss()
+            onUpdatePressed.run()
+        }
+        v.findViewById<MaterialButton>(R.id.btnUpdateLater).setOnClickListener {
+            notifyPostponed()
+            d.dismiss()
+        }
+        d.setOnCancelListener { notifyPostponed() }
+        d.setCancelable(true)
+        d.setCanceledOnTouchOutside(true)
         d.show()
     }
 
-    /** Convierte "2026-10-10" en "Publicada el 10 de octubre de 2026". */
-    private fun formatDate(iso: String?): String {
-        if (iso.isNullOrEmpty()) return ""
-        return runCatching {
-            val d: Date = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(iso)!!
-            val out = SimpleDateFormat("d 'de' MMMM 'de' yyyy", Locale("es", "ES"))
-            "Publicada el ${out.format(d)}"
-        }.getOrElse { "Publicada el $iso" }
+    /**
+     * Convierte "2026-10-10" o "2026-10-10T12:00:00Z" en una línea legible con
+     * fecha y tamaño del APK.
+     */
+    private fun formatDate(iso: String?, apkSize: Long): String {
+        val raw = iso?.trim().orEmpty()
+        val dateText = if (raw.isEmpty()) {
+            ""
+        } else {
+            runCatching {
+                val d: Date = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(raw.take(10))!!
+                val out = SimpleDateFormat("d 'de' MMMM 'de' yyyy", Locale("es", "ES"))
+                "Publicada el ${out.format(d)}"
+            }.getOrElse { "Publicada el $raw" }
+        }
+        val sizeText = if (apkSize > 0) ProxyStatus.formatBytes(apkSize) else ""
+        return listOf(dateText, sizeText).filter { it.isNotEmpty() }.joinToString(" · ")
     }
 
     /** Normaliza el changelog: asegura que cada línea empiece con "• ". */
@@ -116,9 +154,13 @@ object UpdateDialog {
     @JvmStatic
     fun updateProgress(d: Dialog?, percent: Int, downloaded: Long, total: Long) {
         if (d == null || !d.isShowing) return
-        d.findViewById<ProgressBar>(R.id.progressBar)?.progress = percent
-        d.findViewById<TextView>(R.id.txtProgress)?.text =
-            "$percent%  •  ${ProxyStatus.formatBytes(downloaded)} / ${ProxyStatus.formatBytes(total)}"
+        val safePercent = percent.coerceIn(0, 100)
+        d.findViewById<ProgressBar>(R.id.progressBar)?.progress = safePercent
+        d.findViewById<TextView>(R.id.txtProgress)?.text = if (total > 0) {
+            "$safePercent%  •  ${ProxyStatus.formatBytes(downloaded)} / ${ProxyStatus.formatBytes(total)}"
+        } else {
+            "$safePercent%  •  ${ProxyStatus.formatBytes(downloaded)}"
+        }
     }
 
     // ---------- 4. Instalar el APK ----------

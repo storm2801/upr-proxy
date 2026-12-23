@@ -5,6 +5,18 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.1.0] - 2026-12-23
+
+### Añadido
+- **Actualizador firmado**: la app consulta `manifest.json` y `manifest.json.sig` de la última release, verifica la firma Ed25519 con claves públicas embebidas y valida el esquema antes de confiar en la actualización.
+- **Verificación integral antes de instalar**: comprueba `versionCode`, tamaño, SHA-256, paquete, `versionCode` del APK y que esté firmado con los mismos certificados que la app instalada. El campo `mandatory` solo cambia el estilo y el texto del aviso; **Más tarde** sigue disponible siempre.
+- **Descarga robusta**: archivo `.part` reanudable con `Range`, reintentos con espera creciente, redirecciones restringidas a GitHub y limpieza de descargas antiguas.
+- **Versión pospuesta recordada**: si el usuario elige **Más tarde**, la comprobación automática no vuelve a ofrecer esa versión; la búsqueda manual sí lo hace.
+- **Pruebas JVM y vector compartido** con el actualizador de escritorio para verificar firma, selección de APK por firma instalada y reglas del manifiesto.
+
+### Cambiado
+- **Publicación de releases**: el workflow genera, firma y verifica el manifiesto, lo publica con los APK y comprueba el archivo descargado de la release. Las notas se toman de `CHANGELOG.md`.
+
 ## [2.0.4] - 2026-12-22
 
 ### Cambiado

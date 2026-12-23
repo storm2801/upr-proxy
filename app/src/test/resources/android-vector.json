@@ -1,0 +1,18 @@
+{
+  "comment": "Vector de prueba compartido entre upr-proxy-desktop (Rust) y upr-proxy (Android). Clave de prueba, nunca usar en releases.",
+  "key_id": "test-android-vector",
+  "public_key": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=",
+  "manifest_b64": "ewogICJzY2hlbWEiOiAxLAogICJwcm9kdWN0IjogInVwci1wcm94eS1hbmRyb2lkIiwKICAidmVyc2lvbiI6ICIyLjEuMCIsCiAgInRhZyI6ICJ2Mi4xLjAiLAogICJjaGFubmVsIjogInN0YWJsZSIsCiAgInB1Ymxpc2hlZF9hdCI6ICIyMDI2LTEyLTI0VDAwOjAwOjAwWiIsCiAgIm1hbmRhdG9yeSI6IHRydWUsCiAgIm5vdGVzIjogIk1lam9yYXMgZGUgZXN0YWJpbGlkYWQgeSBzZWd1cmlkYWQuIiwKICAiYXNzZXRzIjogWwogICAgewogICAgICAib3MiOiAiYW5kcm9pZCIsCiAgICAgICJhcmNoIjogInVuaXZlcnNhbCIsCiAgICAgICJraW5kIjogImFwayIsCiAgICAgICJuYW1lIjogIlVQUlByb3h5LTIuMS4wLmFwayIsCiAgICAgICJzaXplIjogMTIzNCwKICAgICAgInNoYTI1NiI6ICIxMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExIiwKICAgICAgInZlcnNpb25fY29kZSI6IDcwCiAgICB9LAogICAgewogICAgICAib3MiOiAiYW5kcm9pZCIsCiAgICAgICJhcmNoIjogInVuaXZlcnNhbCIsCiAgICAgICJraW5kIjogImFwayIsCiAgICAgICJuYW1lIjogIlVQUlByb3h5LWtleThlNjM3YzdjLmFwayIsCiAgICAgICJzaXplIjogMjM0NSwKICAgICAgInNoYTI1NiI6ICIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyIiwKICAgICAgInZlcnNpb25fY29kZSI6IDcwLAogICAgICAic2lnbmF0dXJlX3ByZWZpeCI6ICI4ZTYzN2M3YyIKICAgIH0sCiAgICB7CiAgICAgICJvcyI6ICJhbmRyb2lkIiwKICAgICAgImFyY2giOiAidW5pdmVyc2FsIiwKICAgICAgImtpbmQiOiAiYXBrIiwKICAgICAgIm5hbWUiOiAiVVBSUHJveHkta2V5ZGVhZGJlZWYuYXBrIiwKICAgICAgInNpemUiOiAzNDU2LAogICAgICAic2hhMjU2IjogIjMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMiLAogICAgICAidmVyc2lvbl9jb2RlIjogNzAsCiAgICAgICJzaWduYXR1cmVfcHJlZml4IjogImRlYWRiZWVmIgogICAgfQogIF0KfQo=",
+  "signature_b64": "ewogICJzY2hlbWEiOiAxLAogICJrZXlfaWQiOiAidGVzdC1hbmRyb2lkLXZlY3RvciIsCiAgInNpZ25hdHVyZSI6ICJiblViMlZaUnBlUlp5NkxkcUJsbjI1VXZVQ2NNd0JJZE5OUmFQZG9XZ0x0eE5sOFlnMVZSWUo0NnZWWHFPMWhQZURmMHRlRmRWaU84WjNIVTZlSmVDZz09Igp9Cg==",
+  "installed_version_code": 69,
+  "installed_fingerprint": "8e637c7cabababababababababababababababababababababababababababab",
+  "expected": {
+    "version": "2.1.0",
+    "tag": "v2.1.0",
+    "version_code": 70,
+    "mandatory": true,
+    "main_apk": "UPRProxy-2.1.0.apk",
+    "keyed_apk": "UPRProxy-key8e637c7c.apk",
+    "other_keyed_apk": "UPRProxy-keydeadbeef.apk"
+  }
+}
