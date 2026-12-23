@@ -5,6 +5,18 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.0.3] - 2026-12-22
+
+### Cambiado
+- **Tarjeta principal**: el botón Conectar ocupa ahora el espacio de la antigua actividad de red; la cabecera usa el logo en blanco y se quitó la gráfica de actividad.
+- **Estado conectado**: la tarjeta hero usa verde salvia en tema claro y esmeralda profundo en tema oscuro, con más contraste frente al estado desconectado; el botón Desconectar es rojo con texto e icono blancos.
+- **Animaciones**: se mantiene la onda de conexión y se añade una onda de contracción al desconectar.
+- **Notificación**: se eliminó la imagen grande para dejar una notificación más limpia.
+- **Tile de Acceso rápido**: icono monocromo y subtítulo Conectado/Desconectado en Android 10 o superior.
+
+### Corregido
+- **Tile de Acceso rápido**: el subtítulo y la descripción solo se asignan en Android 10 o superior para evitar errores en versiones anteriores.
+
 ## [2.0.2] - 2026-12-21
 
 ### Cambiado
