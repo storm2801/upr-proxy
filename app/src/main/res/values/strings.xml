@@ -36,7 +36,6 @@
     <string name="theme_toggle_light">Cambiar a modo claro</string>
     <string name="theme_toggle_dark">Cambiar a modo oscuro</string>
     <string name="wifi_settings">Configurar WiFi</string>
-    <string name="network_activity">Actividad de red · últimos 30 s</string>
     <string name="status_section">Estado de la conexión</string>
     <string name="status_label_server">Servidor</string>
     <string name="status_label_connections">Conexiones</string>

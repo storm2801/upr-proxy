@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
 import android.net.ConnectivityManager
 import android.net.Network
@@ -31,6 +32,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.google.android.material.button.MaterialButton
 
 class MainActivity : AppCompatActivity() {
 
@@ -38,10 +40,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var editPassword: EditText
     private var serverHost: String = "proxy.upr.edu.cu"
     private var serverPort: String = "8080"
-    private lateinit var btnToggle: Button
+    private lateinit var btnToggle: MaterialButton
     private lateinit var btnTest: Button
     private var spinnerToggle: ProgressBar? = null
-    private var sparkline: SparklineView? = null
     private lateinit var txtStatusTitle: TextView
     private lateinit var txtStatusServer: TextView
     private lateinit var txtStatusConnections: TextView
@@ -136,7 +137,6 @@ class MainActivity : AppCompatActivity() {
         editPassword = findViewById(R.id.editPassword)
         btnToggle = findViewById(R.id.btnToggle)
         spinnerToggle = findViewById(R.id.spinnerToggle)
-        sparkline = findViewById(R.id.sparkline)
         btnTest = findViewById(R.id.btnTest)
         txtStatusTitle = findViewById(R.id.txtStatusTitle)
         txtStatusServer = findViewById(R.id.txtStatusServer)
@@ -633,14 +633,18 @@ class MainActivity : AppCompatActivity() {
             btnToggle.setText(label)
             btnToggle.backgroundTintList = getColorStateList(R.color.pine)
             btnToggle.setTextColor(getColor(R.color.ink_text))
+            btnToggle.iconTint = ColorStateList.valueOf(getColor(R.color.ink_text))
+            spinnerToggle?.indeterminateTintList = ColorStateList.valueOf(getColor(R.color.ink_text))
             txtStatusTitle.setText(label)
             txtStatusTitle.setTextColor(getColor(R.color.text))
             heroSubtitle.setTextColor(getColor(R.color.text_hint))
             statusPill.setBackgroundResource(R.drawable.bg_status_pill)
             statusDot.background = dotDrawable(R.drawable.dot_orange)
             statusOrb?.setState(StatusOrbView.State.BUSY)
+            val wasLit = wasConnectedUi
             heroBackdrop?.setLit(false)
             heroBackdrop?.setFailed(false)
+            if (wasLit) heroBackdrop?.playDisconnectWave()
             busyBar?.visibility = View.VISIBLE
             wasConnectedUi = false
             return
@@ -650,13 +654,14 @@ class MainActivity : AppCompatActivity() {
         busyBar?.visibility = View.GONE
         if (isConnected) {
             btnToggle.setText(R.string.disconnect)
-            btnToggle.backgroundTintList = getColorStateList(R.color.ink_bg)
-            btnToggle.setTextColor(getColor(R.color.ink_text))
+            btnToggle.backgroundTintList = getColorStateList(R.color.btn_danger_bg)
+            btnToggle.setTextColor(getColor(R.color.danger_text))
+            btnToggle.iconTint = ColorStateList.valueOf(getColor(R.color.danger_text))
             txtStatusTitle.setText(R.string.status_connected)
-            txtStatusTitle.setTextColor(getColor(R.color.rich_black))
-            heroSubtitle.setTextColor(getColor(R.color.text_lit_soft))
+            txtStatusTitle.setTextColor(getColor(R.color.hero_lit_text))
+            heroSubtitle.setTextColor(getColor(R.color.hero_lit_text_soft))
             statusPill.setBackgroundResource(R.drawable.bg_status_pill_lit)
-            statusDot.background = dotDrawable(R.drawable.dot_green)
+            statusDot.background = dotDrawable(R.drawable.dot_lit)
             statusOrb?.setState(StatusOrbView.State.CONNECTED)
             heroBackdrop?.setFailed(false)
             heroBackdrop?.setLit(true)
@@ -671,21 +676,24 @@ class MainActivity : AppCompatActivity() {
             btnToggle.setText(R.string.connect)
             btnToggle.backgroundTintList = getColorStateList(R.color.caribbean)
             btnToggle.setTextColor(getColor(R.color.rich_black))
+            btnToggle.iconTint = ColorStateList.valueOf(getColor(R.color.rich_black))
+            spinnerToggle?.indeterminateTintList = ColorStateList.valueOf(getColor(R.color.rich_black))
             txtStatusTitle.setText(R.string.status_disconnected)
             txtStatusTitle.setTextColor(getColor(R.color.text))
             heroSubtitle.setTextColor(getColor(R.color.text_hint))
             statusPill.setBackgroundResource(R.drawable.bg_status_pill)
             statusDot.background = dotDrawable(R.drawable.dot_red)
             statusOrb?.setState(StatusOrbView.State.IDLE)
+            val wasLit = wasConnectedUi
             heroBackdrop?.setLit(false)
             heroBackdrop?.setFailed(false)
+            if (wasLit) heroBackdrop?.playDisconnectWave()
             wasConnectedUi = false
             txtStatusServer.text = "—"
             txtStatusConnections.text = "0"
             txtStatusBytes.text = "0 B"
             txtStatusSpeed.text = "0 B/s"
             txtStatusUptime.text = "—"
-            sparkline?.clear()
         }
     }
 
@@ -740,7 +748,6 @@ class MainActivity : AppCompatActivity() {
         txtStatusBytes.text = ProxyStatus.formatBytes(ProxyStatus.bytesSent.get())
         ProxyStatus.updateSpeed()
         txtStatusSpeed.text = "↑ ${ProxyStatus.formatSpeedUp()}  ↓ ${ProxyStatus.formatSpeedDown()}"
-        sparkline?.push(ProxyStatus.speedBps.toFloat())
         txtStatusUptime.text = ProxyStatus.formatUptime(ProxyStatus.startedAt)
 
         val conns = ProxyStatus.activeConnections.get()
