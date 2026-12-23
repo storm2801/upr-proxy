@@ -1,8 +1,8 @@
 {
-  "versionCode": 67,
-  "versionName": "2.0.2",
-  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.0.2/UPRProxy-2.0.2.apk",
-  "changelog": "v2.0.2: nuevo logo UPR, verdes de la Universidad de Pinar del Río en tema claro y oscuro, y documentación y capturas actualizadas.",
+  "versionCode": 68,
+  "versionName": "2.0.3",
+  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.0.3/UPRProxy-2.0.3.apk",
+  "changelog": "v2.0.3: nuevo diseño del estado conectado, botón Conectar en la tarjeta principal, ondas al conectar y desconectar, notificación más limpia y tile de Acceso rápido con icono monocromo.",
   "mandatory": false,
-  "publishedAt": "2026-12-21"
+  "publishedAt": "2026-12-22"
 }
