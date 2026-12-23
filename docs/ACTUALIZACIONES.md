@@ -22,6 +22,9 @@ nuevas se avisan y aplican desde la app.
   inválido, etc.) no molesta al usuario.
 - En el menú de desarrollo, **Buscar actualizaciones** hace una comprobación
   manual que sí muestra el resultado o el error.
+- El diálogo muestra un resumen limpio de 3 líneas de las notas; **Ver todo**
+  abre el texto completo en un diálogo desplazable. Si el manifiesto no trae
+  notas, la sección se oculta y los botones quedan visibles en pantalla.
 - Si el usuario pulsa **Más tarde**, cierra el diálogo o pulsa fuera, se guarda
   el `versionCode` pospuesto. La comprobación automática no vuelve a ofrecer
   esa versión; sí la ofrece una versión con `versionCode` mayor o cuando el

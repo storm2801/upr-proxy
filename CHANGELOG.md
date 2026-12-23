@@ -5,6 +5,12 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.1.2] - 2026-12-23
+
+### Corregido
+- **Diálogo de actualización**: ahora cabe en pantalla y **Más tarde** siempre queda visible.
+- **Novedades legibles**: resumen limpio de 3 líneas; **Ver todo** abre el detalle desplazable.
+
 ## [2.1.1] - 2026-12-23
 
 ### Corregido
