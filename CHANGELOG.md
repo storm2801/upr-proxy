@@ -5,6 +5,11 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.1.3] - 2026-12-23
+
+### Cambiado
+- **Logo de la app**: la cabecera, la bienvenida y el menú de desarrollador usan el icono verde con emblema blanco del lanzador en lugar del emblema pequeño tintado.
+
 ## [2.1.2] - 2026-12-23
 
 ### Corregido
