@@ -36,6 +36,7 @@ class StatusOrbView @JvmOverloads constructor(
     private var coreGrowth = 0f
     private var pulse = 0f
     private var pulseRunning = false
+    private var leaveProgress = 1f
 
     private val density = resources.displayMetrics.density
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -71,6 +72,7 @@ class StatusOrbView @JvmOverloads constructor(
     private var mixAnim: ValueAnimator? = null
     private var growthAnim: ValueAnimator? = null
     private var pulseAnim: ValueAnimator? = null
+    private var leaveAnim: ValueAnimator? = null
 
     private val pulseLoop = object : Runnable {
         override fun run() {
@@ -82,9 +84,25 @@ class StatusOrbView @JvmOverloads constructor(
 
     fun setState(newState: State) {
         if (state == newState) return
+        val leavingConnected = state == State.CONNECTED && newState != State.CONNECTED
         previousState = state
         state = newState
         stateMix = 0f
+        leaveAnim?.cancel()
+        if (leavingConnected && ValueAnimator.areAnimatorsEnabled() && isAttachedToWindow) {
+            leaveProgress = 0f
+            leaveAnim = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 520L
+                interpolator = DecelerateInterpolator(1.4f)
+                addUpdateListener {
+                    leaveProgress = it.animatedValue as Float
+                    invalidate()
+                }
+                start()
+            }
+        } else {
+            leaveProgress = 1f
+        }
         startStateAnimations()
         invalidate()
     }
@@ -147,7 +165,8 @@ class StatusOrbView @JvmOverloads constructor(
         pulseRunning = false
         pulse = 0f
         if (state == State.CONNECTED && isAttachedToWindow) {
-            handler.postDelayed(pulseLoop, PULSE_PERIOD_MS - PULSE_DURATION_MS)
+            // Primer pulso casi inmediato para acompañar la onda de conexión.
+            handler.postDelayed(pulseLoop, 140L)
         }
     }
 
@@ -181,6 +200,7 @@ class StatusOrbView @JvmOverloads constructor(
         mixAnim?.cancel(); mixAnim = null
         growthAnim?.cancel(); growthAnim = null
         pulseAnim?.cancel(); pulseAnim = null
+        leaveAnim?.cancel(); leaveAnim = null
         pulseRunning = false
         super.onDetachedFromWindow()
     }
@@ -254,9 +274,9 @@ class StatusOrbView @JvmOverloads constructor(
         if (st == State.CONNECTED && state == State.CONNECTED) {
             if (pulseRunning) {
                 val r = (66f + 32f * pulse) * s
-                val alphaPulse = ((1f - pulse).coerceIn(0f, 1f) * 0.6f * 255f * alpha).toInt()
+                val alphaPulse = ((1f - pulse).coerceIn(0f, 1f) * 0.65f * 255f * alpha).toInt()
                 strokePaint.color = scaleAlpha(colorOrbPulse, alphaPulse / 255f)
-                strokePaint.strokeWidth = 1f * s
+                strokePaint.strokeWidth = 1.2f * s
                 canvas.drawCircle(cx, cy, r, strokePaint)
             } else {
                 // Anillo base tenue cuando el pulso está en pausa.
@@ -264,6 +284,15 @@ class StatusOrbView @JvmOverloads constructor(
                 strokePaint.strokeWidth = 1f * s
                 canvas.drawCircle(cx, cy, 66f * s, strokePaint)
             }
+        }
+        // Al desconectar, el pulso se contrae y se apaga con el orbe.
+        if (st == State.CONNECTED && rawState == State.CONNECTED && state != State.CONNECTED) {
+            val lp = leaveProgress.coerceIn(0f, 1f)
+            val r = (66f + 32f * (1f - lp)) * s
+            val alphaLeave = ((1f - lp).coerceIn(0f, 1f) * 0.7f * alpha)
+            strokePaint.color = scaleAlpha(colorOrbPulse, alphaLeave)
+            strokePaint.strokeWidth = 1.2f * s
+            canvas.drawCircle(cx, cy, r, strokePaint)
         }
 
         // Núcleo (45 → 49 al conectar).

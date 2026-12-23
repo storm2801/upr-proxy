@@ -51,25 +51,26 @@
     <color name="text_lit_soft">#D9D7EDE0</color>
 
     <!-- Estado conectado: tarjeta hero en esmeralda profundo (tema oscuro) -->
-    <color name="hero_lit_top">#1F7D53</color>
-    <color name="hero_lit_mid">#156640</color>
-    <color name="hero_lit_bottom">#0D4B31</color>
-    <color name="hero_lit_glow">#404FB98A</color>
-    <color name="hero_lit_wave">#24B6F0C8</color>
-    <color name="hero_lit_wave_line">#33D7F2E2</color>
-    <color name="hero_lit_ring">#40F3FAF5</color>
-    <color name="hero_lit_border">#806FD9A0</color>
-    <color name="hero_lit_text">#F3FAF5</color>
-    <color name="hero_lit_text_soft">#D9D7EDE0</color>
+    <color name="hero_lit_top">#228A5B</color>
+    <color name="hero_lit_mid">#166B44</color>
+    <color name="hero_lit_bottom">#0C4630</color>
+    <color name="hero_lit_glow">#476FD9A8</color>
+    <color name="hero_lit_wave">#29C4F2D6</color>
+    <color name="hero_lit_wave_line">#3DD7F2E2</color>
+    <color name="hero_lit_ring">#47F3FAF5</color>
+    <color name="hero_lit_border">#997ADFA8</color>
+    <color name="hero_lit_text">#F5FCF8</color>
+    <color name="hero_lit_text_soft">#D9DCF3E6</color>
     <color name="hero_connect_wave">#FFFFFF</color>
-    <color name="status_dot_lit">#58D08E</color>
-    <color name="orb_connected_glow">#40A8E8C0</color>
-    <color name="orb_connected_ring">#40F3FAF5</color>
-    <color name="orb_connected_pulse">#4DF3FAF5</color>
-    <color name="orb_connected_core_top">#58D08E</color>
-    <color name="orb_connected_core_mid">#2AA862</color>
-    <color name="orb_connected_core_bottom">#157043</color>
-    <color name="orb_connected_border">#59FFFFFF</color>
+    <color name="hero_sheen">#1FFFFFFF</color>
+    <color name="status_dot_lit">#63DB98</color>
+    <color name="orb_connected_glow">#4DB4F0CC</color>
+    <color name="orb_connected_ring">#47F3FAF5</color>
+    <color name="orb_connected_pulse">#59F3FAF5</color>
+    <color name="orb_connected_core_top">#63DB98</color>
+    <color name="orb_connected_core_mid">#2FB06A</color>
+    <color name="orb_connected_core_bottom">#17794A</color>
+    <color name="orb_connected_border">#66FFFFFF</color>
 
     <!-- Botón de desconexión: rojo sobrio con texto claro -->
     <color name="danger_bg">#B93A32</color>
@@ -96,9 +97,9 @@
     <color name="badge_border">#3D4FC98A</color>
     <color name="badge_text">#6FD99E</color>
     <color name="pill_bg">#08F3FAF5</color>
-    <color name="pill_lit_bg">#1FF3FAF5</color>
-    <color name="pill_lit_border">#4D8AD6AD</color>
-    <color name="status_lit_text">#D7F2E2</color>
+    <color name="pill_lit_bg">#24F3FAF5</color>
+    <color name="pill_lit_border">#598FD9B2</color>
+    <color name="status_lit_text">#DCF5E7</color>
     <color name="red">#FF6B5E</color>
     <color name="red_deep">#D92D20</color>
     <color name="red_soft">#FFB4AA</color>
