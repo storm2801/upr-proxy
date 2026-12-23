@@ -1,8 +1,8 @@
 {
-  "versionCode": 68,
-  "versionName": "2.0.3",
-  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.0.3/UPRProxy-2.0.3.apk",
-  "changelog": "v2.0.3: nuevo diseño del estado conectado, botón Conectar en la tarjeta principal, ondas al conectar y desconectar, notificación más limpia y tile de Acceso rápido con icono monocromo.",
+  "versionCode": 69,
+  "versionName": "2.0.4",
+  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.0.4/UPRProxy-2.0.4.apk",
+  "changelog": "v2.0.4: animaciones de conexión y desconexión más completas (anillos dobles, brillo diagonal y pulso del orbe), fundido suave de colores y botón, y paleta conectada más nítida en tema claro y oscuro.",
   "mandatory": false,
   "publishedAt": "2026-12-22"
 }

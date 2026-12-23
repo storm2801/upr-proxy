@@ -5,6 +5,14 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.0.4] - 2026-12-22
+
+### Cambiado
+- **Animaciones de conexión y desconexión**: la tarjeta hero usa anillos dobles (principal y secundario con retardo), un brillo diagonal al conectar y una contracción más suave al desconectar.
+- **Orbe de estado**: pulso inmediato al conectar y aro de salida que se contrae al desconectar.
+- **Transiciones de interfaz**: el botón principal funde su color de fondo, texto e icono; la píldora de estado hace crossfade y un pequeño realce al cambiar.
+- **Colores del estado conectado**: degradado más definido, borde menta más visible y texto con mayor contraste en tema claro y oscuro.
+
 ## [2.0.3] - 2026-12-22
 
 ### Cambiado
