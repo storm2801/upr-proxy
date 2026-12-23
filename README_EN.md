@@ -22,7 +22,7 @@
 | **One button** | Enter your username and password once. Then just tap **Connect**. |
 | **Automatic login** | If the captive portal is still pending, the app signs in to the intranet for you. |
 | **No manual proxy** | Leave the phone's WiFi settings alone. The VPN handles everything. |
-| **Signed updates** | The app verifies the APK signature before installing a new version. |
+| **Signed updates** | Launch prompt, Ed25519-signed manifest, SHA-256, `versionCode` and APK signature verified before installing. |
 | **Light and dark theme** | Switch between dark and light modes from the moon/sun button in the header, just like the desktop app. |
 
 ## Screenshot
@@ -128,6 +128,7 @@ The signed APK is written to `app/build/outputs/apk/release/`.
 | [Setup](docs/SETUP.md) | Development environment |
 | [Branches and versions](docs/BRANCHES.md) | Repository workflow |
 | [CI/CD](docs/CI-CD.md) | Automated builds and releases |
+| [Signed updates](docs/ACTUALIZACIONES.md) | Ed25519 manifest, keys and APK verification |
 
 ## Credits
 

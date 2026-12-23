@@ -227,12 +227,17 @@ class MainActivity : AppCompatActivity() {
     // ---------- Chequeo de actualización al abrir la app ----------
 
     private fun comprobarActualizacionAlAbrir() {
-        UpdateChecker.check(this) { hasUpdate, info, err ->
-            // Si no hay error y hay nueva versión → diálogo bonito
+        UpdateChecker.check(this, false) { hasUpdate, info, err ->
+            // Si no hay error y hay nueva versión → diálogo bonito.
+            // Si no hay update, hay error o está pospuesta → silencio total.
             if (err == null && hasUpdate && info != null) {
-                UpdateDialog.showAvailable(this@MainActivity, info) { lanzarActualizacion(info) }
+                UpdateDialog.showAvailable(
+                    this@MainActivity,
+                    info,
+                    { lanzarActualizacion(info) },
+                    { UpdateChecker.postpone(this@MainActivity, info) },
+                )
             }
-            // Si no hay update o hay error → silencio total
         }
     }
 
@@ -260,7 +265,7 @@ class MainActivity : AppCompatActivity() {
 
         val prog = UpdateDialog.showProgress(this, info.versionName)
 
-        UpdateDownloader.download(this, info.apkUrl, info.versionName, object : UpdateDownloader.Callback {
+        UpdateDownloader.download(this, info, object : UpdateDownloader.Callback {
             override fun onProgress(percent: Int, downloaded: Long, total: Long) {
                 UpdateDialog.updateProgress(prog, percent, downloaded, total)
             }
@@ -272,7 +277,15 @@ class MainActivity : AppCompatActivity() {
 
             override fun onError(message: String?) {
                 runCatching { prog.dismiss() }
-                ErrorDialog.show(this@MainActivity, "Error al descargar", message, "Entendido", null, null, null)
+                ErrorDialog.show(
+                    this@MainActivity,
+                    "Error al descargar",
+                    message,
+                    "Reintentar",
+                    Runnable { descargarEInstalar(info) },
+                    "Cancelar",
+                    null,
+                )
             }
         })
     }
