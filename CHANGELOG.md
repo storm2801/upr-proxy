@@ -5,6 +5,11 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.1.4] - 2026-12-23
+
+### Corregido
+- **Cabecera de la pantalla principal**: el nombre de la universidad queda en una sola línea y la etiqueta `PROXY CORPORATIVO` pasa a una fila propia alineada con el título, sin apretar ni desalinear el bloque de marca.
+
 ## [2.1.3] - 2026-12-23
 
 ### Cambiado
