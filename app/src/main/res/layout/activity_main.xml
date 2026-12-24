@@ -30,43 +30,86 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="46dp"
-                    android:layout_height="46dp"
-                    android:contentDescription="@string/university_name"
-                    android:src="@drawable/splash_logo" />
+                android:orientation="vertical">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/outfit_semibold"
-                        android:text="@string/app_name"
-                        android:textColor="@color/text"
-                        android:textSize="19sp"
-                        android:textStyle="bold" />
+                    <ImageView
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:contentDescription="@string/university_name"
+                        android:src="@drawable/splash_logo" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/outfit_regular"
-                        android:text="@string/university_name"
-                        android:textColor="@color/text_hint"
-                        android:textSize="11sp" />
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/outfit_semibold"
+                            android:text="@string/app_name"
+                            android:textColor="@color/text"
+                            android:textSize="19sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/outfit_regular"
+                            android:maxLines="1"
+                            android:text="@string/university_name"
+                            android:textColor="@color/text_hint"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:id="@+id/btnTheme"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_theme_toggle"
+                        android:clickable="true"
+                        android:contentDescription="@string/theme_toggle_light"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackgroundBorderless">
+
+                        <ImageView
+                            android:id="@+id/iconMoon"
+                            android:layout_width="17dp"
+                            android:layout_height="17dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_moon"
+                            app:tint="@color/text_soft" />
+
+                        <ImageView
+                            android:id="@+id/iconSun"
+                            android:layout_width="17dp"
+                            android:layout_height="17dp"
+                            android:layout_gravity="center"
+                            android:alpha="0"
+                            android:contentDescription="@null"
+                            android:rotation="70"
+                            android:src="@drawable/ic_sun"
+                            app:tint="@color/accent_text" />
+                    </FrameLayout>
                 </LinearLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="58dp"
+                    android:layout_marginTop="10dp"
                     android:background="@drawable/bg_badge"
                     android:fontFamily="@font/outfit_semibold"
                     android:letterSpacing="0.12"
@@ -78,38 +121,6 @@
                     android:textColor="@color/meadow"
                     android:textSize="9sp"
                     android:textStyle="bold" />
-
-                <FrameLayout
-                    android:id="@+id/btnTheme"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_theme_toggle"
-                    android:clickable="true"
-                    android:contentDescription="@string/theme_toggle_light"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackgroundBorderless">
-
-                    <ImageView
-                        android:id="@+id/iconMoon"
-                        android:layout_width="17dp"
-                        android:layout_height="17dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_moon"
-                        app:tint="@color/text_soft" />
-
-                    <ImageView
-                        android:id="@+id/iconSun"
-                        android:layout_width="17dp"
-                        android:layout_height="17dp"
-                        android:layout_gravity="center"
-                        android:alpha="0"
-                        android:contentDescription="@null"
-                        android:rotation="70"
-                        android:src="@drawable/ic_sun"
-                        app:tint="@color/accent_text" />
-                </FrameLayout>
             </LinearLayout>
 
             <!-- ============ TARJETA HERO DE ESTADO ============ -->

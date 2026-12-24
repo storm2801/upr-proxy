@@ -1,8 +1,8 @@
 {
-  "versionCode": 73,
-  "versionName": "2.1.3",
-  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.1.3/UPRProxy-2.1.3.apk",
-  "changelog": "v2.1.3: la app usa el mismo icono verde con emblema blanco que el lanzador.",
+  "versionCode": 74,
+  "versionName": "2.1.4",
+  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.1.4/UPRProxy-2.1.4.apk",
+  "changelog": "v2.1.4: cabecera principal alineada; el nombre de la universidad queda en una línea y la etiqueta PROXY CORPORATIVO pasa a una fila propia.",
   "mandatory": false,
   "publishedAt": "2026-12-23"
 }
