@@ -5,6 +5,13 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.1.5] - 2026-12-23
+
+### Cambiado
+- **Cabecera principal más compacta**: sin la etiqueta «PROXY CORPORATIVO» y con menos espacio vertical.
+- **«Acerca de» público**: versión visible, creadores con enlace a GitHub, acceso al repositorio y búsqueda de actualizaciones.
+- **Menú de desarrollador renovado**: estado en vivo, servidor de prueba, diagnóstico, resolución de ruta directa UPR y mantenimiento.
+
 ## [2.1.4] - 2026-12-23
 
 ### Corregido

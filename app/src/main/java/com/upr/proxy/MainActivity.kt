@@ -23,8 +23,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.Button
@@ -54,7 +52,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var txtStatusBytes: TextView
     private lateinit var txtStatusSpeed: TextView
     private lateinit var txtStatusUptime: TextView
-    private lateinit var txtVersion: TextView
+    private lateinit var txtAboutSummary: TextView
     private lateinit var statusDot: View
     private var statusOrb: StatusOrbView? = null
     private var heroBackdrop: HeroBackdropView? = null
@@ -76,9 +74,6 @@ class MainActivity : AppCompatActivity() {
     /** True mientras se está autenticando el portal cautivo antes de la VPN. */
     private var intranetPhase = false
     private var transitionTimeout: Runnable? = null
-
-    private var tapCount = 0
-    private var firstTapTime = 0L
 
     // ---------- Estado del flujo de actualización ----------
     private var pendingUpdate: UpdateInfo? = null
@@ -153,7 +148,7 @@ class MainActivity : AppCompatActivity() {
         txtStatusBytes = findViewById(R.id.txtStatusBytes)
         txtStatusSpeed = findViewById(R.id.txtStatusSpeed)
         txtStatusUptime = findViewById(R.id.txtStatusUptime)
-        txtVersion = findViewById(R.id.txtVersion)
+        txtAboutSummary = findViewById(R.id.txtAboutSummary)
         statusDot = findViewById(R.id.statusDot)
         statusOrb = findViewById(R.id.statusOrb)
         heroBackdrop = findViewById(R.id.heroBackdrop)
@@ -178,11 +173,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         mostrarVersion()
-        configurarTapEnVersion()
         loadPrefs()
 
         btnToggle.setOnClickListener { toggleConnection() }
         btnTest.setOnClickListener { probarConexion() }
+
+        // Acerca de: versión pública, creadores, repositorio y actualizaciones
+        findViewById<View>(R.id.btnAbout).setOnClickListener {
+            startActivity(Intent(this, AboutActivity::class.java))
+            overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
+        }
 
         // Abrir portal de autenticación UPR en el navegador externo
         findViewById<View>(R.id.btnOpenIntranet).setOnClickListener { abrirPortalUpr() }
@@ -949,53 +949,13 @@ class MainActivity : AppCompatActivity() {
             .onFailure { e -> L.w("MainActivity", "NetCallback: ${e.message}") }
     }
 
-    // ---------- Modo desarrollador ----------
+    // ---------- Versión y «Acerca de» ----------
 
     private fun mostrarVersion() {
-        txtVersion.text = runCatching {
+        txtAboutSummary.text = runCatching {
             val pi = packageManager.getPackageInfo(packageName, 0)
-            var texto = "${getString(R.string.version_prefix)} ${pi.versionName}"
-            if (prefs.getBoolean(KEY_DEV_MODE, false)) texto += "  •  modo dev"
-            texto
-        }.getOrDefault("${getString(R.string.version_prefix)} desconocida")
-    }
-
-    private fun configurarTapEnVersion() {
-        txtVersion.setOnClickListener {
-            val devMode = prefs.getBoolean(KEY_DEV_MODE, false)
-            if (devMode) {
-                startActivity(Intent(this@MainActivity, DevMenuActivity::class.java))
-                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
-                return@setOnClickListener
-            }
-            val now = System.currentTimeMillis()
-            if (tapCount == 0 || (now - firstTapTime) > TAP_TIMEOUT_MS) {
-                tapCount = 1
-                firstTapTime = now
-            } else {
-                tapCount++
-            }
-            if (tapCount >= TAPS_TO_ENABLE) {
-                prefs.edit().putBoolean(KEY_DEV_MODE, true).apply()
-                quickToast("Modo desarrollador activado")
-                runCatching {
-                    val vb = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-                    if (vb?.hasVibrator() == true) {
-                        if (Build.VERSION.SDK_INT >= 26) {
-                            vb.vibrate(VibrationEffect.createOneShot(80, VibrationEffect.DEFAULT_AMPLITUDE))
-                        } else {
-                            @Suppress("DEPRECATION")
-                            vb.vibrate(80)
-                        }
-                    }
-                }
-                txtVersion.animate().scaleX(1.15f).scaleY(1.15f).setDuration(150)
-                    .withEndAction { txtVersion.animate().scaleX(1f).scaleY(1f).setDuration(150).start() }
-                    .start()
-                mostrarVersion()
-                tapCount = 0
-            }
-        }
+            "Versión ${pi.versionName} · Creadores y actualizaciones"
+        }.getOrDefault("Versión desconocida")
     }
 
     // ---------- Prefs ----------
@@ -1021,9 +981,6 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val PREFS = "upr_proxy"
-        private const val KEY_DEV_MODE = "developer_mode"
-        private const val TAPS_TO_ENABLE = 7
-        private const val TAP_TIMEOUT_MS = 5000L
         private const val UI_REFRESH_MS = 1000L
         /** Conectar incluye el login del portal cautivo, que puede tardar más. */
         private const val TRANSITION_TIMEOUT_CONNECT_MS = 40000L
