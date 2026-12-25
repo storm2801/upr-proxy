@@ -38,6 +38,17 @@
             app:icon="@android:drawable/ic_menu_edit"
             app:iconSize="20dp"
             app:iconTint="@color/meadow" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnShareReport"
+            style="@style/Widget.UPR.Button.Icon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:backgroundTint="@android:color/transparent"
+            android:contentDescription="Compartir o guardar reporte"
+            app:icon="@android:drawable/ic_menu_share"
+            app:iconSize="20dp"
+            app:iconTint="@color/meadow" />
     </LinearLayout>
 
     <View
