@@ -5,6 +5,7 @@ import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
@@ -13,23 +14,18 @@ import android.content.pm.Signature
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.net.ConnectivityManager
-import android.net.LinkProperties
-import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.ProxyInfo
-import android.net.wifi.WifiInfo
-import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
 import android.util.DisplayMetrics
 import android.view.LayoutInflater
-import android.view.View
 import android.view.Window
 import android.view.WindowManager
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
 import com.google.android.material.button.MaterialButton
 import java.io.File
 import java.security.MessageDigest
@@ -38,255 +34,261 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
+/**
+ * Recopila los datos de soporte y muestra/exporta el diagnóstico.
+ *
+ * Todo el texto se construye en [DiagnosticReportBuilder], que omite usuario,
+ * contraseña, SSID, IP local, DNS y otros datos privados de la red, y sanitiza
+ * el registro antes de mostrarlo, copiarlo o compartirlo como archivo.
+ */
 object DiagnosticReport {
 
     private const val TAG = "DiagnosticReport"
 
+    private data class Report(val generatedAt: Long, val text: String)
+
     @JvmStatic
     fun generateAndShow(ctx: AppCompatActivity) {
         try {
-            val report = buildReport(ctx)
+            val report = build(ctx)
             showDialog(ctx, report)
         } catch (e: Exception) {
             L.e(TAG, "Error generando reporte", e)
-            Toast.makeText(ctx, "Error generando reporte: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                ctx,
+                "No se pudo generar el diagnóstico. Revisa los logs.",
+                Toast.LENGTH_LONG,
+            ).show()
         }
     }
 
-    private fun showDialog(ctx: AppCompatActivity, report: String) {
-        val d = Dialog(ctx)
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        val v = LayoutInflater.from(ctx).inflate(R.layout.dialog_report, null)
-        d.setContentView(v)
+    private fun build(ctx: Context): Report {
+        val generatedAt = System.currentTimeMillis()
+        val prefs: SharedPreferences = SecurePrefs.get(ctx)
+        val user = prefs.getString("user", "") ?: ""
+        val pass = prefs.getString("password", "") ?: ""
+        val server = prefs.getString("server", "—") ?: "—"
+        val port = prefs.getString("port", "—") ?: "—"
 
-        d.window?.let { w ->
-            w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            val lp = WindowManager.LayoutParams().apply {
-                copyFrom(w.attributes)
-                width = (ctx.resources.displayMetrics.widthPixels * 0.95).toInt()
-                height = WindowManager.LayoutParams.WRAP_CONTENT
+        var versionName = "?"
+        var versionCode = 0L
+        var debugBuild = false
+        var signaturePrefix: String? = null
+        var apkSizeMb: Double? = null
+        runCatching {
+            val pm = ctx.packageManager
+            val pi: PackageInfo = pm.getPackageInfo(ctx.packageName, 0)
+            versionName = pi.versionName ?: "?"
+            versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pi.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                pi.versionCode.toLong()
             }
-            w.attributes = lp
+            val ai: ApplicationInfo = pi.applicationInfo
+            debugBuild = (ai.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            apkSizeMb = File(ai.sourceDir).length() / (1024.0 * 1024.0)
+            signaturePrefix = runCatching {
+                @Suppress("DEPRECATION")
+                val signatures: Array<Signature>? = pm.getPackageInfo(
+                    ctx.packageName,
+                    PackageManager.GET_SIGNATURES,
+                ).signatures
+                val signature = signatures?.firstOrNull() ?: return@runCatching null
+                val digest = MessageDigest.getInstance("SHA-256")
+                    .digest(signature.toByteArray())
+                val hex = digest.joinToString("") { "%02x".format(it) }
+                hex.take(16) + "..."
+            }.getOrNull()
         }
 
-        v.findViewById<TextView>(R.id.txtReportContent).text = report
-
-        // Botón copiar arriba a la derecha
-        v.findViewById<MaterialButton>(R.id.btnCopyReport).setOnClickListener {
-            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            if (cm != null) {
-                cm.setPrimaryClip(ClipData.newPlainText("UPR Proxy — Reporte de diagnóstico", report))
-                Toast.makeText(ctx, "✅ Reporte copiado al portapapeles", Toast.LENGTH_LONG).show()
-                L.i(TAG, "Reporte copiado (${report.length} caracteres)")
-            }
-        }
-
-        // Botón cerrar
-        v.findViewById<MaterialButton>(R.id.btnCloseReport).setOnClickListener { d.dismiss() }
-        d.setCancelable(true)
-        d.show()
-
-        L.i(TAG, "Reporte mostrado en diálogo (${report.length} caracteres)")
-    }
-
-    private fun buildReport(ctx: Context): String {
-        val sb = StringBuilder()
-        val line = "═══════════════════════════════════════════════════════\n"
-
-        // Cabecera
-        sb.append(line)
-        sb.append("  UPR PROXY — REPORTE DE DIAGNÓSTICO\n")
-        sb.append("  ").append(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())).append('\n')
-        sb.append(line).append('\n')
-
-        // 1. Dispositivo
-        sb.append("═══ 1. DISPOSITIVO ═══\n")
-        sb.append("Fabricante:        ").append(Build.MANUFACTURER).append('\n')
-        sb.append("Marca:             ").append(Build.BRAND).append('\n')
-        sb.append("Modelo:            ").append(Build.MODEL).append('\n')
-        sb.append("Producto:          ").append(Build.PRODUCT).append('\n')
-        sb.append("Hardware:          ").append(Build.HARDWARE).append('\n')
-        sb.append("Android:           ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n")
-        if (Build.VERSION.SDK_INT >= 23) {
-            sb.append("Security patch:    ").append(Build.VERSION.SECURITY_PATCH).append('\n')
-        }
-        sb.append("Arquitecturas:     ").append(Build.SUPPORTED_ABIS.joinToString(", ")).append('\n')
-        sb.append("Idioma:            ").append(Locale.getDefault().toString()).append('\n')
-        sb.append("Zona horaria:      ").append(TimeZone.getDefault().id).append('\n')
-        sb.append("Rooted:            ").append(if (isRooted()) "Sí" else "No").append('\n')
-        sb.append("Emulador:          ").append(if (isEmulator()) "Sí" else "No").append("\n\n")
-
-        // 2. Memoria
-        sb.append("═══ 2. MEMORIA ═══\n")
+        var ramTotalGb: Double? = null
+        var ramAvailableGb: Double? = null
+        var lowMemory: Boolean? = null
         runCatching {
             val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-            val mi = ActivityManager.MemoryInfo()
+            val info = ActivityManager.MemoryInfo()
             if (am != null) {
-                am.getMemoryInfo(mi)
-                sb.append(String.format(Locale.US, "RAM total:         %.2f GB\n", mi.totalMem / (1024.0 * 1024 * 1024)))
-                sb.append(String.format(Locale.US, "RAM disponible:    %.2f GB\n", mi.availMem / (1024.0 * 1024 * 1024)))
-                sb.append("Low memory:        ").append(if (mi.lowMemory) "Sí" else "No").append('\n')
+                am.getMemoryInfo(info)
+                ramTotalGb = info.totalMem / (1024.0 * 1024 * 1024)
+                ramAvailableGb = info.availMem / (1024.0 * 1024 * 1024)
+                lowMemory = info.lowMemory
             }
         }
+
+        var storageFreeGb: Double? = null
+        var storageTotalGb: Double? = null
         runCatching {
             val stat = StatFs(Environment.getDataDirectory().path)
             val blockSize = stat.blockSizeLong
-            val total = stat.blockCountLong * blockSize
-            val avail = stat.availableBlocksLong * blockSize
-            sb.append(
-                String.format(
-                    Locale.US,
-                    "Almacenamiento:    %.1f GB libres / %.1f GB\n",
-                    avail / (1024.0 * 1024 * 1024),
-                    total / (1024.0 * 1024 * 1024),
-                ),
-            )
+            storageFreeGb = stat.availableBlocksLong * blockSize / (1024.0 * 1024 * 1024)
+            storageTotalGb = stat.blockCountLong * blockSize / (1024.0 * 1024 * 1024)
         }
-        sb.append('\n')
 
-        // 3. Pantalla
-        sb.append("═══ 3. PANTALLA ═══\n")
+        var screenWidth: Int? = null
+        var screenHeight: Int? = null
+        var densityDpi: Int? = null
         runCatching {
-            val dm: DisplayMetrics = ctx.resources.displayMetrics
-            sb.append("Resolución:        ").append(dm.widthPixels).append(" x ").append(dm.heightPixels).append(" px\n")
-            sb.append(String.format(Locale.US, "Densidad:          %d dpi\n", dm.densityDpi))
+            val metrics: DisplayMetrics = ctx.resources.displayMetrics
+            screenWidth = metrics.widthPixels
+            screenHeight = metrics.heightPixels
+            densityDpi = metrics.densityDpi
         }
-        sb.append('\n')
 
-        // 4. App
-        sb.append("═══ 4. APP ═══\n")
-        runCatching {
-            val pm: PackageManager = ctx.packageManager
-            val pi: PackageInfo = pm.getPackageInfo(ctx.packageName, 0)
-            sb.append("Package:           ").append(pi.packageName).append('\n')
-            @Suppress("DEPRECATION")
-            sb.append("Versión:           ").append(pi.versionName).append(" (").append(pi.versionCode).append(")\n")
-            sb.append("Primera instalación: ").append(SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(pi.firstInstallTime))).append('\n')
-            sb.append("Última actualización: ").append(SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(pi.lastUpdateTime))).append('\n')
+        val network = describeNetwork(ctx)
+        val vpnRunning = ProxyStatus.vpnRunning.get()
 
-            val ai: ApplicationInfo = pi.applicationInfo
-            val apk = File(ai.sourceDir)
-            sb.append(String.format(Locale.US, "Tamaño APK:        %.2f MB\n", apk.length() / (1024.0 * 1024)))
-            sb.append("Debug:             ").append(if ((ai.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) "Sí" else "No").append('\n')
+        val input = DiagnosticReportBuilder.Input(
+            generatedAt = generatedAt,
+            appVersionName = versionName,
+            appVersionCode = versionCode,
+            packageName = ctx.packageName,
+            manufacturer = Build.MANUFACTURER ?: "—",
+            brand = Build.BRAND ?: "—",
+            model = Build.MODEL ?: "—",
+            product = Build.PRODUCT ?: "—",
+            hardware = Build.HARDWARE ?: "—",
+            androidRelease = Build.VERSION.RELEASE ?: "—",
+            sdkInt = Build.VERSION.SDK_INT,
+            securityPatch = Build.VERSION.SECURITY_PATCH ?: "",
+            supportedAbis = Build.SUPPORTED_ABIS?.joinToString(", ") ?: "—",
+            locale = Locale.getDefault().toString(),
+            timeZone = TimeZone.getDefault().id,
+            rooted = isRooted(),
+            emulator = isEmulator(),
+            ramTotalGb = ramTotalGb,
+            ramAvailableGb = ramAvailableGb,
+            lowMemory = lowMemory,
+            storageFreeGb = storageFreeGb,
+            storageTotalGb = storageTotalGb,
+            screenWidth = screenWidth,
+            screenHeight = screenHeight,
+            densityDpi = densityDpi,
+            debugBuild = debugBuild,
+            signaturePrefix = signaturePrefix,
+            apkSizeMb = apkSizeMb,
+            server = server,
+            port = port,
+            credentialsConfigured = user.isNotBlank() && pass.isNotEmpty(),
+            developerMode = prefs.getBoolean("developer_mode", false),
+            vpnRunning = vpnRunning,
+            activeServerHost = ProxyStatus.serverHost,
+            activeServerPort = ProxyStatus.serverPort,
+            startedAt = ProxyStatus.startedAt,
+            activeConnections = ProxyStatus.activeConnections.get(),
+            totalConnections = ProxyStatus.totalConnections.get(),
+            bytesSent = ProxyStatus.bytesSent.get(),
+            bytesReceived = ProxyStatus.bytesReceived.get(),
+            speedUp = ProxyStatus.formatSpeedUp(),
+            speedDown = ProxyStatus.formatSpeedDown(),
+            networkType = network.first,
+            hasInternet = network.second,
+            logs = LogBuffer.snapshot().map { LogBuffer.formatEntry(it) },
+            username = user.trim(),
+            password = pass,
+        )
+        return Report(generatedAt, DiagnosticReportBuilder.build(input))
+    }
 
-            runCatching {
-                @Suppress("DEPRECATION")
-                val sigs: Array<Signature>? = pm.getPackageInfo(ctx.packageName, PackageManager.GET_SIGNATURES).signatures
-                if (!sigs.isNullOrEmpty()) {
-                    val md = MessageDigest.getInstance("SHA-256")
-                    val hash = md.digest(sigs[0].toByteArray())
-                    val hex = StringBuilder()
-                    for (b in hash) hex.append(String.format("%02x", b))
-                    sb.append("Firma SHA-256:     ").append(hex.substring(0, Math.min(16, hex.length))).append("...\n")
-                }
-            }
-        }.onFailure { e -> sb.append("Error: ").append(e.message).append('\n') }
-        sb.append('\n')
-
-        // 5. Configuración
-        sb.append("═══ 5. CONFIGURACIÓN ═══\n")
-        runCatching {
-            val prefs: SharedPreferences = SecurePrefs.get(ctx)
-            sb.append("Servidor:          ").append(prefs.getString("server", "—")).append('\n')
-            sb.append("Puerto:            ").append(prefs.getString("port", "—")).append('\n')
-            sb.append("Usuario:           ").append(prefs.getString("user", "—")).append('\n')
-            val pass = prefs.getString("password", "") ?: ""
-            sb.append("Contraseña:        ")
-                .append(if (pass.isEmpty()) "(vacía)" else "(oculta, ${pass.length} caracteres)")
-                .append('\n')
-            sb.append("Modo dev:          ").append(if (prefs.getBoolean("developer_mode", false)) "Sí" else "No").append('\n')
-        }.onFailure { e -> sb.append("Error: ").append(e.message).append('\n') }
-        sb.append('\n')
-
-        // 6. VPN
-        sb.append("═══ 6. VPN ═══\n")
-        sb.append("VPN activa:        ").append(if (ProxyStatus.vpnRunning.get()) "Sí" else "No").append('\n')
-        sb.append("Servidor proxy:    ").append(ProxyStatus.serverHost).append(':').append(ProxyStatus.serverPort).append('\n')
-        sb.append("Uptime:            ").append(ProxyStatus.formatUptime(ProxyStatus.startedAt)).append('\n')
-        sb.append("Conexiones:        ").append(ProxyStatus.activeConnections.get()).append(" activas / ").append(ProxyStatus.totalConnections.get()).append(" totales\n")
-        sb.append("Bytes enviados:    ").append(ProxyStatus.formatBytes(ProxyStatus.bytesSent.get())).append('\n')
-        sb.append("Bytes recibidos:   ").append(ProxyStatus.formatBytes(ProxyStatus.bytesReceived.get())).append('\n')
-        sb.append("Velocidad ↑:       ").append(ProxyStatus.formatSpeedUp()).append('\n')
-        sb.append("Velocidad ↓:       ").append(ProxyStatus.formatSpeedDown()).append("\n\n")
-
-        // 7. Red
-        sb.append("═══ 7. RED ═══\n")
+    private fun describeNetwork(ctx: Context): Pair<String, Boolean> {
+        var type = "Desconocido"
+        var hasInternet = false
         runCatching {
             val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            if (cm != null) {
-                val active: Network? = cm.activeNetwork
-                val caps: NetworkCapabilities? = if (active != null) cm.getNetworkCapabilities(active) else null
-                val lp: LinkProperties? = if (active != null) cm.getLinkProperties(active) else null
-
-                if (caps != null) {
-                    var tipo = "Desconocido"
-                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) tipo = "WiFi"
-                    else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) tipo = "Móvil"
-                    else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) tipo = "Ethernet"
-                    else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) tipo = "VPN"
-                    sb.append("Tipo de red:       ").append(tipo).append('\n')
-                    sb.append("Internet:          ").append(if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) "Sí" else "No").append('\n')
-                }
-
-                if (lp != null) {
-                    if (lp.linkAddresses.isNotEmpty()) {
-                        sb.append("IP local:          ").append(lp.linkAddresses[0].address.hostAddress).append('\n')
-                    }
-                    if (lp.routes.isNotEmpty() && lp.routes[0].gateway != null) {
-                        sb.append("Gateway:           ").append(lp.routes[0].gateway?.hostAddress).append('\n')
-                    }
-                    sb.append("DNS del sistema:   ")
-                    val dns = lp.dnsServers
-                    for ((i, addr) in dns.withIndex()) {
-                        if (i > 0) sb.append(", ")
-                        sb.append(addr.hostAddress)
-                    }
-                    sb.append('\n')
-
-                    val proxy: ProxyInfo? = lp.httpProxy
-                    sb.append("Proxy del WiFi:    ")
-                        .append(if (proxy != null) "${proxy.host}:${proxy.port}" else "Ninguno")
-                        .append('\n')
-                }
+            val active = cm?.activeNetwork
+            val caps: NetworkCapabilities? = if (active != null) {
+                cm.getNetworkCapabilities(active)
+            } else {
+                null
             }
-
-            runCatching {
-                val wm = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-                if (wm != null) {
-                    @Suppress("DEPRECATION")
-                    val wi: WifiInfo? = wm.connectionInfo
-                    if (wi != null) {
-                        @Suppress("DEPRECATION")
-                        var ssid = wi.ssid
-                        if (ssid != null) ssid = ssid.replace("\"", "")
-                        sb.append("SSID:              ").append(ssid ?: "—").append('\n')
-                        @Suppress("DEPRECATION")
-                        sb.append("RSSI:              ").append(wi.rssi).append(" dBm\n")
-                        @Suppress("DEPRECATION")
-                        sb.append("Velocidad link:    ").append(wi.linkSpeed).append(" Mbps\n")
-                    }
+            if (caps != null) {
+                type = when {
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "WiFi"
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Móvil"
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN"
+                    else -> "Desconocido"
                 }
+                hasInternet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             }
-        }.onFailure { e -> sb.append("Error: ").append(e.message).append('\n') }
-        sb.append('\n')
+        }
+        return type to hasInternet
+    }
 
-        // 8. Logs
-        sb.append("═══ 8. ÚLTIMOS LOGS (hasta 300 líneas) ═══\n")
+    private fun showDialog(ctx: AppCompatActivity, report: Report) {
+        val d = Dialog(ctx)
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val view = LayoutInflater.from(ctx).inflate(R.layout.dialog_report, null)
+        d.setContentView(view)
+
+        d.window?.let { window ->
+            window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            val params = WindowManager.LayoutParams().apply {
+                copyFrom(window.attributes)
+                width = (ctx.resources.displayMetrics.widthPixels * 0.95).toInt()
+                height = WindowManager.LayoutParams.WRAP_CONTENT
+            }
+            window.attributes = params
+        }
+
+        view.findViewById<TextView>(R.id.txtReportContent).text = report.text
+
+        view.findViewById<MaterialButton>(R.id.btnCopyReport).setOnClickListener {
+            val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(
+                    ClipData.newPlainText("UPR Proxy — Diagnóstico", report.text),
+                )
+                Toast.makeText(
+                    ctx,
+                    "Diagnóstico sanitizado copiado al portapapeles.",
+                    Toast.LENGTH_LONG,
+                ).show()
+                L.i(TAG, "Reporte copiado (${report.text.length} caracteres)")
+            }
+        }
+
+        view.findViewById<MaterialButton>(R.id.btnShareReport).setOnClickListener {
+            shareReport(ctx, report)
+        }
+
+        view.findViewById<MaterialButton>(R.id.btnCloseReport).setOnClickListener { d.dismiss() }
+        d.setCancelable(true)
+        d.show()
+
+        L.i(TAG, "Reporte mostrado en diálogo (${report.text.length} caracteres)")
+    }
+
+    private fun shareReport(ctx: AppCompatActivity, report: Report) {
         runCatching {
-            val logs = LogBuffer.snapshot()
-            val inicio = Math.max(0, logs.size - 300)
-            for (i in inicio until logs.size) {
-                sb.append(LogBuffer.formatEntry(logs[i])).append('\n')
+            val directory = File(ctx.cacheDir, "diagnostics").apply { mkdirs() }
+            directory.listFiles()?.forEach { old -> old.delete() }
+            val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }.format(Date(report.generatedAt))
+            val file = File(directory, "diagnostico-upr-proxy-$stamp.txt")
+            file.writeText(report.text, Charsets.UTF_8)
+            val uri = FileProvider.getUriForFile(
+                ctx,
+                "${ctx.packageName}.fileprovider",
+                file,
+            )
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, "Diagnóstico UPR Proxy")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            sb.append("\nTotal de logs en buffer: ").append(logs.size).append('\n')
-        }.onFailure { e -> sb.append("Error obteniendo logs: ").append(e.message).append('\n') }
-        sb.append('\n')
-
-        sb.append(line)
-        sb.append("  FIN DEL REPORTE\n")
-        sb.append(line)
-
-        return sb.toString()
+            ctx.startActivity(Intent.createChooser(send, "Compartir diagnóstico"))
+            L.i(TAG, "Reporte preparado para compartir")
+        }.onFailure { error ->
+            L.w(TAG, "No se pudo compartir el reporte: ${error.javaClass.simpleName}")
+            Toast.makeText(
+                ctx,
+                "No se pudo preparar el archivo de diagnóstico.",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
     }
 
     private fun isRooted(): Boolean {
