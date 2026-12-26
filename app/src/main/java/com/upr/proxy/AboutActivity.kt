@@ -1,14 +1,18 @@
 package com.upr.proxy
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.provider.Settings
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import java.io.File
@@ -50,6 +54,8 @@ class AboutActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnCreatorHector).setOnClickListener { openUrl(HECTOR_URL) }
         findViewById<View>(R.id.btnCreatorMarcel).setOnClickListener { openUrl(MARCEL_URL) }
         findViewById<View>(R.id.btnRepository).setOnClickListener { openUrl(REPO_URL) }
+        findViewById<View>(R.id.btnBatteryHelp).setOnClickListener { showBatteryHelp() }
+        findViewById<View>(R.id.btnPlayProtectHelp).setOnClickListener { showPlayProtectHelp() }
         btnDevMenu.setOnClickListener { openDevMenu() }
     }
 
@@ -127,6 +133,68 @@ class AboutActivity : AppCompatActivity() {
             L.w(TAG, "No se pudo abrir enlace: ${e.javaClass.simpleName}")
             Toast.makeText(this, "No hay una app para abrir el enlace", Toast.LENGTH_LONG).show()
         }
+    }
+
+    // ---------- Ayuda ----------
+
+    private fun showBatteryHelp() {
+        val guide = DeviceHelp.guide(Build.MANUFACTURER)
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val unrestricted = runCatching {
+            pm?.isIgnoringBatteryOptimizations(packageName) == true
+        }.getOrDefault(false)
+        val text = buildString {
+            append("Para que Android no corte la VPN en segundo plano, permite que UPR Proxy funcione sin restricciones de batería.\n\n")
+            append("Pasos para ${guide.label}:\n")
+            guide.steps.forEachIndexed { index, step ->
+                append("${index + 1}. ").append(step).append('\n')
+            }
+            append("\nEstado actual: ")
+            append(
+                if (unrestricted) "sin restricciones de batería."
+                else "la batería aún puede limitar la app.",
+            )
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Ahorro de batería")
+            .setMessage(text.trim())
+            .setPositiveButton("Abrir ajustes de batería") { _, _ -> openBatterySettings() }
+            .setNegativeButton("Cerrar", null)
+            .show()
+    }
+
+    private fun openBatterySettings() {
+        val candidates = listOf(
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName"),
+            ),
+        )
+        for (intent in candidates) {
+            val opened = runCatching { startActivity(intent) }.isSuccess
+            if (opened) return
+        }
+        L.w(TAG, "No se pudieron abrir los ajustes de batería")
+        Toast.makeText(
+            this,
+            "Abre Ajustes → Aplicaciones → UPR Proxy → Batería.",
+            Toast.LENGTH_LONG,
+        ).show()
+    }
+
+    private fun showPlayProtectHelp() {
+        val text = buildString {
+            append("Play Protect puede avisar al instalar una app que no viene de Play Store. Es normal en las versiones publicadas en GitHub.\n\n")
+            DeviceHelp.playProtectSteps().forEachIndexed { index, step ->
+                append("${index + 1}. ").append(step).append('\n')
+            }
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Play Protect")
+            .setMessage(text.trim())
+            .setPositiveButton("Entendido", null)
+            .show()
     }
 
     // ---------- Actualizaciones ----------

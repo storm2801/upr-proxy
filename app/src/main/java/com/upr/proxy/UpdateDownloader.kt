@@ -19,7 +19,6 @@ import java.util.concurrent.Executors
  */
 object UpdateDownloader {
     private const val TAG = "UpdateDownloader"
-    private const val MAX_ATTEMPTS = 4
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 30_000
     private const val BUFFER_SIZE = 16 * 1024
@@ -68,7 +67,7 @@ object UpdateDownloader {
         cleanupOldFiles(dir, baseName)
 
         var lastError: Exception? = null
-        for (attempt in 1..MAX_ATTEMPTS) {
+        for (attempt in 1..UpdateDownloadPolicy.MAX_ATTEMPTS) {
             try {
                 if (!partFile.isFile || partFile.length() != info.apkSize) {
                     downloadAttempt(app, info, partFile, cb)
@@ -81,24 +80,24 @@ object UpdateDownloader {
             } catch (error: UpdateNetwork.HttpStatusException) {
                 if (error.statusCode == 416) {
                     partFile.delete()
-                } else if (!isRetryableHttp(error.statusCode)) {
+                } else if (!UpdateDownloadPolicy.isRetryableHttp(error.statusCode)) {
                     partFile.delete()
                     throw error
                 }
-                if (attempt == MAX_ATTEMPTS) throw error
+                if (attempt == UpdateDownloadPolicy.MAX_ATTEMPTS) throw error
                 lastError = error
             } catch (error: UpdateNetwork.NonRetryableException) {
                 throw error
             } catch (error: IOException) {
-                if (attempt == MAX_ATTEMPTS) throw error
+                if (attempt == UpdateDownloadPolicy.MAX_ATTEMPTS) throw error
                 lastError = error
             } catch (error: Exception) {
                 throw error
             }
-            if (attempt < MAX_ATTEMPTS) {
+            if (attempt < UpdateDownloadPolicy.MAX_ATTEMPTS) {
                 L.i(
                     TAG,
-                    "Reintentando descarga (${attempt + 1}/$MAX_ATTEMPTS): ${lastError?.message}",
+                    "Reintentando descarga (${attempt + 1}/${UpdateDownloadPolicy.MAX_ATTEMPTS}): ${lastError?.message}",
                 )
                 sleepBackoff(attempt)
             }
@@ -129,26 +128,31 @@ object UpdateDownloader {
             READ_TIMEOUT_MS,
             rangeStart,
         ).use { response ->
-            val code = response.statusCode
-            if (code == 206 && existing == 0L) {
-                throw IOException("El servidor envió una respuesta parcial inesperada.")
-            }
-            val append = code == 206 && existing > 0
-            val start = if (append) existing else 0L
-            val remainingExpected = expected - start
-            if (response.contentLength >= 0 && response.contentLength != remainingExpected) {
-                partFile.delete()
-                throw IOException("El tamaño anunciado no coincide con el manifiesto.")
+            val plan = UpdateDownloadPolicy.planResponse(
+                statusCode = response.statusCode,
+                existingBytes = existing,
+                expectedTotal = expected,
+                contentLength = response.contentLength,
+            )
+            val ready = when (plan) {
+                is UpdateDownloadPolicy.ResponsePlan.Invalid -> {
+                    if (plan.deletePartial) partFile.delete()
+                    throw IOException(plan.message)
+                }
+                is UpdateDownloadPolicy.ResponsePlan.Proceed -> plan
             }
 
-            var downloaded = start
+            var downloaded = ready.startOffset
             var lastPercent = -1
-            if (start > 0) {
-                val initialPercent = ((start * 100) / expected).toInt().coerceIn(0, 100)
+            if (ready.startOffset > 0) {
+                val initialPercent = UpdateDownloadPolicy.progressPercent(
+                    ready.startOffset,
+                    expected,
+                )
                 lastPercent = initialPercent
-                ui.post { cb.onProgress(initialPercent, start, expected) }
+                ui.post { cb.onProgress(initialPercent, ready.startOffset, expected) }
             }
-            FileOutputStream(partFile, append).use { output ->
+            FileOutputStream(partFile, ready.append).use { output ->
                 response.stream.use { input ->
                     val buffer = ByteArray(BUFFER_SIZE)
                     while (true) {
@@ -160,7 +164,7 @@ object UpdateDownloader {
                             throw IOException("La descarga supera el tamaño del manifiesto.")
                         }
                         output.write(buffer, 0, read)
-                        val percent = ((downloaded * 100) / expected).toInt().coerceIn(0, 100)
+                        val percent = UpdateDownloadPolicy.progressPercent(downloaded, expected)
                         if (percent != lastPercent) {
                             lastPercent = percent
                             ui.post { cb.onProgress(percent, downloaded, expected) }
@@ -169,7 +173,7 @@ object UpdateDownloader {
                     output.flush()
                 }
             }
-            if (downloaded != expected) {
+            if (!UpdateDownloadPolicy.isComplete(downloaded, expected)) {
                 throw IOException("La descarga se interrumpió antes de completarse.")
             }
         }
@@ -222,10 +226,8 @@ object UpdateDownloader {
         }
     }
 
-    private fun isRetryableHttp(code: Int): Boolean = code == 408 || code == 429 || code >= 500
-
     private fun sleepBackoff(attempt: Int) {
-        val delayMs = 1000L shl (attempt - 1).coerceAtMost(4)
+        val delayMs = UpdateDownloadPolicy.backoffDelayMs(attempt)
         try {
             Thread.sleep(delayMs)
         } catch (_: InterruptedException) {

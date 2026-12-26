@@ -1,9 +1,7 @@
 package com.upr.proxy
 
 import android.content.Context
-import android.net.ConnectivityManager
 import android.net.Network
-import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -11,7 +9,6 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.HttpURLConnection
-import java.net.InetAddress
 import java.net.URL
 import java.net.URLEncoder
 import java.security.SecureRandom
@@ -79,34 +76,23 @@ class PortalLogin private constructor() {
 
         /** ¿La WiFi actual parece la red de la UPR? (direcciones/DNS 10.2.x.x). */
         @JvmStatic
-        fun isOnUprNetwork(ctx: Context): Boolean {
-            val cm = connectivity(ctx) ?: return false
-            val wifi = wifiNetwork(cm) ?: return false
-            return isUprNetwork(cm, wifi)
-        }
+        fun isOnUprNetwork(ctx: Context): Boolean = NetworkProbe.uprWifiNetwork(ctx) != null
 
         /** ¿Android ya validó la red (no hay portal pendiente)? */
         @JvmStatic
-        fun isNetworkValidated(ctx: Context): Boolean {
-            val cm = connectivity(ctx) ?: return false
-            val wifi = wifiNetwork(cm) ?: return false
-            return isValidated(cm, wifi)
-        }
+        fun isNetworkValidated(ctx: Context): Boolean =
+            NetworkProbe.uprWifiSnapshot(ctx)?.validated == true
 
         /** Solo intentamos el login si estamos en la UPR y el portal sigue pendiente. */
         @JvmStatic
         fun canAttemptAutoLogin(ctx: Context): Boolean {
-            return isOnUprNetwork(ctx) && !isNetworkValidated(ctx)
+            val snapshot = NetworkProbe.uprWifiSnapshot(ctx) ?: return false
+            return UprNetworkPolicy.canAttemptPortalLogin(snapshot)
         }
 
         @JvmStatic
         fun needsLogin(ctx: Context): Boolean {
             return canAttemptAutoLogin(ctx)
-        }
-
-        @JvmStatic
-        fun proxyReachable(host: String, port: Int, user: String?, pass: String?): Boolean {
-            return TestConnection.probe(host, port, user, pass, PROBE_TIMEOUT_MS)
         }
 
         // ---------------------------------------------------------------- login
@@ -128,33 +114,32 @@ class PortalLogin private constructor() {
             verifyTimeoutMs: Long,
         ): Result {
             if (user.isNullOrBlank() || pass == null) {
-                return Result(false, "Faltan el usuario o la contraseña.")
+                return Result(false, ConnectionMessages.MISSING_CREDENTIALS)
             }
 
-            val cm = connectivity(ctx)
-                ?: return Result(false, "No se pudo consultar el estado de la red.")
+            val cm = NetworkProbe.connectivity(ctx)
+                ?: return Result(false, ConnectionMessages.PORTAL_NETWORK_ERROR)
 
-            val wifi = wifiNetwork(cm)
-                ?: return Result(false, "No hay una WiFi conectada.")
-            if (!isUprNetwork(cm, wifi)) {
-                return Result(false, "No estás conectado a la WiFi de la UPR.")
-            }
+            val wifi = NetworkProbe.uprWifiNetwork(ctx)
+                ?: return Result(false, ConnectionMessages.PORTAL_NO_WIFI)
+            val snapshot = NetworkProbe.snapshot(cm, wifi)
+                ?: return Result(false, ConnectionMessages.PORTAL_NETWORK_ERROR)
 
             // Si el proxy ya responde, no hace falta tocar el portal. Esto evita
             // iniciar sesión de más cuando Android todavía no marcó la red como
             // validada pero el acceso ya está concedido.
             val pre = TestConnection.check(host, port, user, pass, PROBE_TIMEOUT_MS, wifi)
             if (pre.status == TestConnection.Status.AUTH_FAILED) {
-                L.i(TAG, "El proxy rechazó las credenciales (407)")
-                return Result(false, "El proxy rechazó el usuario o la contraseña.", true)
+                L.i(TAG, "El proxy rechazó las credenciales (407): ${pre.status}")
+                return Result(false, ConnectionMessages.PORTAL_REJECTED, true)
             }
             if (pre.ok) {
                 L.i(TAG, "El proxy ya responde; no se necesita login del portal")
-                return Result(true, "El acceso a internet ya está activo.")
+                return Result(true, ConnectionMessages.PORTAL_ALREADY_ACTIVE)
             }
-            if (isValidated(cm, wifi)) {
-                L.i(TAG, "Red validada pero el proxy no responde: ${pre.message}")
-                return Result(false, "La red tiene acceso, pero el proxy no respondió: ${pre.message}")
+            if (snapshot.validated) {
+                L.i(TAG, "Red validada pero el proxy no responde (${pre.status})")
+                return Result(false, ConnectionMessages.PORTAL_NETWORK_NOT_ACCESSIBLE)
             }
 
             val post = postLogin(wifi, user, pass)
@@ -167,7 +152,7 @@ class PortalLogin private constructor() {
                 val check = TestConnection.check(host, port, user, pass, PROBE_TIMEOUT_MS, wifi)
                 if (check.status == TestConnection.Status.AUTH_FAILED) {
                     L.i(TAG, "Credenciales rechazadas por el proxy tras el login del portal")
-                    return Result(false, "El portal rechazó el usuario o la contraseña.", true)
+                    return Result(false, ConnectionMessages.PORTAL_REJECTED, true)
                 }
                 if (check.ok) {
                     L.i(TAG, "Portal autenticado (proxy accesible)")
@@ -181,10 +166,7 @@ class PortalLogin private constructor() {
                 }
             }
 
-            return Result(
-                false,
-                "El portal no confirmó la sesión. Abre la intranet e inicia sesión manualmente.",
-            )
+            return Result(false, ConnectionMessages.PORTAL_SESSION_PENDING)
         }
 
         /** Versión asíncrona: el callback siempre se entrega en el hilo principal. */
@@ -209,7 +191,7 @@ class PortalLogin private constructor() {
                     result = ensureAccess(app, host, port, user, pass, 15000)
                 } catch (t: Throwable) {
                     L.e(TAG, "Error en login del portal", t)
-                    result = Result(false, "Error al iniciar sesión: ${t.message}")
+                    result = Result(false, ConnectionMessages.PORTAL_LOGIN_ERROR)
                 } finally {
                     running.set(false)
                 }
@@ -263,7 +245,7 @@ class PortalLogin private constructor() {
                 L.i(TAG, "POST portal → HTTP $code" + if (response.isEmpty()) "" else " (${response.length} bytes)")
 
                 if (code >= 400) {
-                    return PostResult(false, "El portal respondió con un error HTTP $code.")
+                    return PostResult(false, ConnectionMessages.PORTAL_ERROR)
                 }
 
                 val lower = response.lowercase(Locale.US)
@@ -284,7 +266,7 @@ class PortalLogin private constructor() {
                     lower.contains("contrasena incorrecta") ||
                     lower.contains("usuario incorrecto")
                 if (formAgain && errorText) {
-                    return PostResult(false, "El portal rechazó el usuario o la contraseña.", true)
+                    return PostResult(false, ConnectionMessages.PORTAL_REJECTED, true)
                 }
 
                 // Algunos portales devuelven la página de login al fallar sin un
@@ -296,8 +278,8 @@ class PortalLogin private constructor() {
 
                 return PostResult(true, "Petición de login enviada.")
             } catch (e: Exception) {
-                L.w(TAG, "No se pudo enviar el login al portal: ${e.message}")
-                return PostResult(false, "No se pudo contactar el portal de la UPR: ${e.message}")
+                L.w(TAG, "No se pudo enviar el login al portal: ${e.javaClass.simpleName}")
+                return PostResult(false, ConnectionMessages.PORTAL_UNREACHABLE)
             } finally {
                 if (conn != null) {
                     try {
@@ -368,53 +350,5 @@ class PortalLogin private constructor() {
             }
         }
 
-        // ---------------------------------------------------------------- red
-
-        private fun connectivity(ctx: Context): ConnectivityManager? {
-            return ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-        }
-
-        private fun wifiNetwork(cm: ConnectivityManager): Network? {
-            var fallback: Network? = null
-            try {
-                for (network in cm.allNetworks) {
-                    val caps = cm.getNetworkCapabilities(network) ?: continue
-                    if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) continue
-                    if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
-                        return network
-                    }
-                    if (fallback == null) fallback = network
-                }
-            } catch (e: Exception) {
-                L.w(TAG, "No se pudieron listar las redes: ${e.message}")
-            }
-            return fallback
-        }
-
-        private fun isValidated(cm: ConnectivityManager, wifi: Network): Boolean {
-            val caps = cm.getNetworkCapabilities(wifi)
-            return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-        }
-
-        private fun isUprNetwork(cm: ConnectivityManager, wifi: Network): Boolean {
-            val lp = cm.getLinkProperties(wifi) ?: return false
-
-            for (address in lp.linkAddresses) {
-                if (isUprIp(address.address)) return true
-            }
-            for (dns in lp.dnsServers) {
-                if (isUprIp(dns)) return true
-            }
-            return false
-        }
-
-        /** La red de la UPR usa 10.2.0.0/16 (proxy, DNS y clientes). */
-        private fun isUprIp(address: InetAddress?): Boolean {
-            if (address == null) return false
-            val raw = address.address ?: return false
-            return raw.size == 4 &&
-                (raw[0].toInt() and 0xFF) == 10 &&
-                (raw[1].toInt() and 0xFF) == 2
-        }
     }
 }

@@ -3,12 +3,11 @@ package com.upr.proxy
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
-import android.net.NetworkCapabilities
-import android.os.Build
 import android.os.ParcelFileDescriptor
 import org.amnezia.awg.hevtunnel.TProxyService
 import java.io.File
 import java.io.FileWriter
+import java.io.IOException
 import java.net.InetAddress
 import java.net.Socket
 import java.util.concurrent.CountDownLatch
@@ -27,6 +26,7 @@ class ProxyForwarder @JvmOverloads constructor(
     private val proxyUser: String?,
     private val proxyPassword: String?,
     private val listener: Listener? = null,
+    private val boundNetwork: Network? = null,
 ) : Runnable {
 
     fun interface Listener {
@@ -45,43 +45,39 @@ class ProxyForwarder @JvmOverloads constructor(
 
     private val proxyPort: Int = port?.toIntOrNull() ?: 8080
 
-    /** Red WiFi física preferida para salir directo y llegar al proxy de la UPR. */
-    @Suppress("DEPRECATION")
-    private fun findWifiNetwork(): Network? {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return null
-        var fallback: Network? = null
-        try {
-            for (network in cm.allNetworks) {
-                val caps = cm.getNetworkCapabilities(network) ?: continue
-                if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) continue
-                if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return network
-                if (fallback == null) fallback = network
-            }
-        } catch (e: Exception) {
-            L.w(TAG, "No se pudieron listar redes WiFi: ${e.javaClass.simpleName}")
+    /**
+     * Red WiFi permitida para este servidor. Nunca cae a datos móviles ni a
+     * una WiFi distinta de la UPR cuando el proxy es el de la universidad.
+     */
+    private fun requireAllowedNetwork(): Network {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: throw IOException("No se pudo consultar la red")
+        val candidate = boundNetwork ?: NetworkProbe.allowedWifiNetwork(cm, proxyHost)
+        val snap = NetworkProbe.snapshot(cm, candidate)
+        if (candidate == null || !UprNetworkPolicy.allowsVpn(snap, proxyHost)) {
+            throw IOException("No hay una WiFi permitida para el proxy")
         }
-        return fallback
+        return candidate
     }
 
     private fun bindSocketToWifi(socket: Socket) {
-        val network = findWifiNetwork() ?: return
+        val network = requireAllowedNetwork()
         try {
             network.bindSocket(socket)
         } catch (e: Exception) {
             L.w(TAG, "No se pudo atar socket a WiFi: ${e.javaClass.simpleName}")
+            throw IOException("No se pudo atar el socket a la WiFi", e)
         }
     }
 
     private fun resolveHostOnWifi(host: String): Array<InetAddress> {
-        val wifi = findWifiNetwork()
-        if (wifi != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            try {
-                return wifi.getAllByName(host)
-            } catch (e: Exception) {
-                L.w(TAG, "DNS por WiFi falló para $host: ${e.javaClass.simpleName}")
-            }
+        val network = requireAllowedNetwork()
+        return try {
+            NetworkProbe.resolveOnNetwork(network, host)
+        } catch (e: Exception) {
+            L.w(TAG, "DNS por WiFi falló para $host: ${e.javaClass.simpleName}")
+            throw e
         }
-        return InetAddress.getAllByName(host)
     }
 
     /**
@@ -103,20 +99,13 @@ class ProxyForwarder @JvmOverloads constructor(
         try {
             if (shutdownRequested) return
 
-            // Resolver el proxy real: intentar dominio, luego IP directa
-            var realHost = proxyHost
-            try {
-                java.net.InetAddress.getByName(proxyHost)
-                L.i(TAG, "Dominio resuelve OK: $proxyHost")
-            } catch (e: Exception) {
-                L.w(TAG, "Dominio $proxyHost no resuelve, usando IP directa 10.2.1.80")
-                realHost = "10.2.1.80"
-            }
-
+            // La WiFi permitida se exige antes de crear el puente y en cada
+            // socket; el puente resuelve el dominio y cae a 10.2.1.80 si falla.
+            requireAllowedNetwork()
             if (shutdownRequested) return
 
             val b = Socks5HttpBridge(
-                realHost,
+                proxyHost,
                 proxyPort,
                 proxyUser,
                 proxyPassword,
