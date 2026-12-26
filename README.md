@@ -31,8 +31,8 @@
 ## Capturas
 
 <div align="center">
-<img src="docs/screenshots/main-disconnected.png" alt="Pantalla principal de UPR Proxy en modo oscuro" width="300">
-<img src="docs/screenshots/main-light.png" alt="Pantalla principal de UPR Proxy en modo claro" width="300">
+<img src="docs/screenshots/black-theme.jpg" alt="Pantalla principal de UPR Proxy en modo oscuro" width="300">
+<img src="docs/screenshots/white-theme.jpg" alt="Pantalla principal de UPR Proxy en modo claro" width="300">
 </div>
 
 <p align="center"><sub>Estado, métricas de tráfico y acceso directo a la intranet en una sola pantalla.</sub></p>
