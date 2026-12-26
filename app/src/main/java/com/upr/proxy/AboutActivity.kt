@@ -56,6 +56,7 @@ class AboutActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnRepository).setOnClickListener { openUrl(REPO_URL) }
         findViewById<View>(R.id.btnBatteryHelp).setOnClickListener { showBatteryHelp() }
         findViewById<View>(R.id.btnPlayProtectHelp).setOnClickListener { showPlayProtectHelp() }
+        findViewById<View>(R.id.btnFaqHelp).setOnClickListener { openUrl(FAQ_URL) }
         btnDevMenu.setOnClickListener { openDevMenu() }
     }
 
@@ -297,6 +298,7 @@ class AboutActivity : AppCompatActivity() {
         private const val TAP_TIMEOUT_MS = 5000L
 
         private const val REPO_URL = "https://github.com/storm2801/upr-proxy"
+        private const val FAQ_URL = "https://github.com/storm2801/upr-proxy/blob/main/docs/FAQ.md"
         private const val HECTOR_URL = "https://github.com/storm2801"
         private const val MARCEL_URL = "https://github.com/m4rc3lex"
     }

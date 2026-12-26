@@ -117,7 +117,7 @@
                             android:textColor="@color/accent_text"
                             android:textSize="12sp"
                             android:textStyle="bold"
-                            tools:text="Versión 2.1.5 (75)" />
+                            tools:text="Versión 2.2.0 (76)" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -269,6 +269,15 @@
                     android:layout_marginTop="8dp"
                     android:text="Guía de Play Protect"
                     app:icon="@drawable/ic_lock" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFaqHelp"
+                    style="@style/Widget.UPR.Button.Ghost"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="8dp"
+                    android:text="Preguntas frecuentes"
+                    app:icon="@drawable/ic_info" />
             </LinearLayout>
 
             <!-- Creadores -->

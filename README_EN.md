@@ -100,7 +100,7 @@ If automatic login fails, use **Open UPR intranet**, sign in on the portal, and 
 | Play Protect blocks the install | Choose **Install anyway**. |
 | Connection drops in the background | Disable battery optimization for UPR Proxy. |
 
-More details in [Troubleshooting](docs/INSTALL.md).
+More details in [FAQ](docs/FAQ.md) and [Troubleshooting](docs/INSTALL.md).
 
 ## Privacy
 
@@ -125,6 +125,7 @@ The signed APK is written to `app/build/outputs/apk/release/`.
 | | |
 |---|---|
 | [Installation and troubleshooting](docs/INSTALL.md) | Full user guide |
+| [FAQ](docs/FAQ.md) | Usage, privacy, diagnostics and support (Spanish) |
 | [Architecture](docs/ARCHITECTURE.md) | Components and internal flow |
 | [Setup](docs/SETUP.md) | Development environment |
 | [Branches and versions](docs/BRANCHES.md) | Repository workflow |

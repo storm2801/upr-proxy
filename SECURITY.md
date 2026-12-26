@@ -4,9 +4,8 @@
 
 | Versión | Soporte |
 |---|---|
-| `2.1.x` | Sí, versión estable actual |
-| `2.2.x` | En preparación; soporte al publicarse |
-| `1.2.x` y anteriores | No |
+| `2.2.x` | Sí, versión estable actual |
+| `2.1.x` y anteriores | No |
 
 ## Reportar una vulnerabilidad
 
