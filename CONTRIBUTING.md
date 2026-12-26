@@ -11,9 +11,19 @@ Material 3. Comparte identidad visual y flujo de trabajo con
 
 ## Código de conducta
 
+Al participar en el proyecto aceptas el [Código de conducta](CODE_OF_CONDUCT.md).
 Sé respetuoso y constructivo. Se aceptan críticas técnicas, no ataques
 personales, discriminación ni acoso. Los mantenedores pueden moderar issues,
 comentarios y PRs para mantener un espacio colaborativo.
+
+## Proyecto independiente y documentos legales
+
+UPR Proxy no está afiliado, patrocinado ni respaldado oficialmente por la
+Universidad de Pinar del Río (UPR). Al contribuir aceptas que tu aportación se
+publique bajo la licencia MIT del proyecto y los [Términos de uso](TERMS.md).
+No incluyas credenciales, datos personales ni material de terceros sin permiso.
+Los detalles sobre datos y componentes de terceros están en
+[PRIVACY.md](PRIVACY.md) y [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Cómo empezar
 

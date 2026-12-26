@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-label="Flujo del tráfico: apps, VPN local, puente SOCKS5, proxy UPR e Internet">
   <defs>
     <linearGradient id="flowBg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#F7FBF8"/>
-      <stop offset="1" stop-color="#E3EFE7"/>
+      <stop offset="0" stop-color="#062515"/>
+      <stop offset="1" stop-color="#04160C"/>
     </linearGradient>
     <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#54976F"/>
-      <stop offset="1" stop-color="#0C7C34"/>
+      <stop offset="0" stop-color="#1F9D55"/>
+      <stop offset="1" stop-color="#2ECC71"/>
     </linearGradient>
     <filter id="nodeShadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#05532B" flood-opacity="0.10"/>
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000000" flood-opacity="0.35"/>
     </filter>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#0C7C34"/>
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2ECC71"/>
     </marker>
     <clipPath id="card">
       <rect x="1" y="1" width="1198" height="418" rx="24"/>
@@ -21,13 +21,13 @@
 
   <g clip-path="url(#card)">
     <rect x="1" y="1" width="1198" height="418" rx="24" fill="url(#flowBg)"/>
-    <rect x="1" y="1" width="1198" height="418" rx="24" fill="none" stroke="#B5D6C1" stroke-width="2"/>
-    <circle cx="1160" cy="20" r="170" fill="#0C7C34" opacity="0.05"/>
-    <circle cx="40" cy="400" r="150" fill="#00792B" opacity="0.05"/>
+    <rect x="1" y="1" width="1198" height="418" rx="24" fill="none" stroke="#B5D6C1" stroke-opacity="0.22" stroke-width="2"/>
+    <circle cx="1160" cy="20" r="170" fill="#2ECC71" opacity="0.07"/>
+    <circle cx="40" cy="400" r="150" fill="#1F9D55" opacity="0.08"/>
 
-    <text x="56" y="52" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="2.2" fill="#54976F">TRAFFIC FLOW</text>
+    <text x="56" y="52" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="2.2" fill="#8FAA9B">TRAFFIC FLOW</text>
 
-    <g stroke="#0C7C34" stroke-width="2.5" stroke-dasharray="7 9" marker-end="url(#arrow)" opacity="0.65">
+    <g stroke="#2ECC71" stroke-width="2.5" stroke-dasharray="7 9" marker-end="url(#arrow)" opacity="0.75">
       <path d="M190 168 H296">
         <animate attributeName="stroke-dashoffset" values="0;-64" dur="1.6s" repeatCount="indefinite"/>
       </path>
@@ -42,7 +42,7 @@
       </path>
     </g>
 
-    <g fill="#0C7C34">
+    <g fill="#2ECC71">
       <circle r="5">
         <animateMotion dur="2.8s" repeatCount="indefinite" path="M190 168 H296"/>
       </circle>
@@ -59,79 +59,79 @@
 
     <g font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
       <g transform="translate(130 168)">
-        <circle r="58" fill="#FFFFFF" stroke="#B5D6C1" stroke-width="2" filter="url(#nodeShadow)"/>
-        <circle r="58" fill="none" stroke="#0C7C34" stroke-width="1.5" opacity="0.25">
+        <circle r="58" fill="#08301B" stroke="#B5D6C1" stroke-opacity="0.24" stroke-width="2" filter="url(#nodeShadow)"/>
+        <circle r="58" fill="none" stroke="#2ECC71" stroke-width="1.5" opacity="0.35">
           <animate attributeName="r" values="58;66;58" dur="3s" repeatCount="indefinite"/>
-          <animate attributeName="opacity" values="0.25;0;0.25" dur="3s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.35;0;0.35" dur="3s" repeatCount="indefinite"/>
         </circle>
-        <g stroke="#00792B" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <g stroke="#2ECC71" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <rect x="-15" y="-25" width="30" height="50" rx="7"/>
           <path d="M-6 20 H6"/>
-          <circle cx="-7" cy="-13" r="2.6" fill="#00792B" stroke="none"/>
-          <circle cx="7" cy="-13" r="2.6" fill="#00792B" stroke="none"/>
-          <circle cx="-7" cy="-3" r="2.6" fill="#00792B" stroke="none"/>
-          <circle cx="7" cy="-3" r="2.6" fill="#00792B" stroke="none"/>
+          <circle cx="-7" cy="-13" r="2.6" fill="#2ECC71" stroke="none"/>
+          <circle cx="7" cy="-13" r="2.6" fill="#2ECC71" stroke="none"/>
+          <circle cx="-7" cy="-3" r="2.6" fill="#2ECC71" stroke="none"/>
+          <circle cx="7" cy="-3" r="2.6" fill="#2ECC71" stroke="none"/>
         </g>
-        <text y="88" text-anchor="middle" font-size="19" font-weight="700" fill="#062B18">Your apps</text>
-        <text y="112" text-anchor="middle" font-size="13.5" fill="#6E8276">All phone traffic</text>
+        <text y="88" text-anchor="middle" font-size="19" font-weight="700" fill="#F3FAF5">Your apps</text>
+        <text y="112" text-anchor="middle" font-size="13.5" fill="#8FAA9B">All phone traffic</text>
       </g>
 
       <g transform="translate(355 168)">
-        <circle r="58" fill="#FFFFFF" stroke="#B5D6C1" stroke-width="2" filter="url(#nodeShadow)"/>
-        <g stroke="#00792B" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <circle r="58" fill="#08301B" stroke="#B5D6C1" stroke-opacity="0.24" stroke-width="2" filter="url(#nodeShadow)"/>
+        <g stroke="#2ECC71" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <path d="M0 -28 L24 -19 V2 C24 19 12 29 0 33 C-12 29 -24 19 -24 2 V-19 Z"/>
           <path d="M-9 0 L-2 8 L10 -7"/>
         </g>
-        <text y="88" text-anchor="middle" font-size="19" font-weight="700" fill="#062B18">Local VPN</text>
-        <text y="112" text-anchor="middle" font-size="13.5" fill="#6E8276">TUN interface</text>
+        <text y="88" text-anchor="middle" font-size="19" font-weight="700" fill="#F3FAF5">Local VPN</text>
+        <text y="112" text-anchor="middle" font-size="13.5" fill="#8FAA9B">TUN interface</text>
       </g>
 
       <g transform="translate(580 168)">
-        <circle r="58" fill="#FFFFFF" stroke="#B5D6C1" stroke-width="2" filter="url(#nodeShadow)"/>
-        <g stroke="#00792B" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <circle r="58" fill="#08301B" stroke="#B5D6C1" stroke-opacity="0.24" stroke-width="2" filter="url(#nodeShadow)"/>
+        <g stroke="#2ECC71" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <path d="M-24 -21 H-8 L0 -10 L8 -21 H24"/>
           <path d="M-24 21 H-8 L0 10 L8 21 H24"/>
           <path d="M-14 0 H14"/>
           <path d="M8 -6 L14 0 L8 6"/>
         </g>
-        <text y="88" text-anchor="middle" font-size="19" font-weight="700" fill="#062B18">SOCKS5 bridge</text>
-        <text y="112" text-anchor="middle" font-size="13.5" fill="#6E8276">127.0.0.1:1080</text>
+        <text y="88" text-anchor="middle" font-size="19" font-weight="700" fill="#F3FAF5">SOCKS5 bridge</text>
+        <text y="112" text-anchor="middle" font-size="13.5" fill="#8FAA9B">127.0.0.1:1080</text>
       </g>
 
       <g transform="translate(805 168)">
-        <circle r="58" fill="#FFFFFF" stroke="#B5D6C1" stroke-width="2" filter="url(#nodeShadow)"/>
-        <g stroke="#00792B" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <circle r="58" fill="#08301B" stroke="#B5D6C1" stroke-opacity="0.24" stroke-width="2" filter="url(#nodeShadow)"/>
+        <g stroke="#2ECC71" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <rect x="-23" y="-27" width="46" height="17" rx="4"/>
           <rect x="-23" y="-5" width="46" height="17" rx="4"/>
           <rect x="-23" y="17" width="46" height="12" rx="4"/>
-          <circle cx="13" cy="-18.5" r="2.2" fill="#0C7C34" stroke="none"/>
-          <circle cx="13" cy="3.5" r="2.2" fill="#0C7C34" stroke="none"/>
+          <circle cx="13" cy="-18.5" r="2.2" fill="#2ECC71" stroke="none"/>
+          <circle cx="13" cy="3.5" r="2.2" fill="#2ECC71" stroke="none"/>
         </g>
-        <text y="88" text-anchor="middle" font-size="19" font-weight="700" fill="#062B18">UPR Proxy</text>
-        <text y="112" text-anchor="middle" font-size="13.5" fill="#6E8276">proxy.upr.edu.cu:8080</text>
+        <text y="88" text-anchor="middle" font-size="19" font-weight="700" fill="#F3FAF5">UPR Proxy</text>
+        <text y="112" text-anchor="middle" font-size="13.5" fill="#8FAA9B">proxy.upr.edu.cu:8080</text>
       </g>
 
       <g transform="translate(1030 168)">
-        <circle r="58" fill="#FFFFFF" stroke="#B5D6C1" stroke-width="2" filter="url(#nodeShadow)"/>
-        <g stroke="#00792B" stroke-width="2.4" fill="none" stroke-linecap="round">
+        <circle r="58" fill="#08301B" stroke="#B5D6C1" stroke-opacity="0.24" stroke-width="2" filter="url(#nodeShadow)"/>
+        <g stroke="#2ECC71" stroke-width="2.4" fill="none" stroke-linecap="round">
           <circle r="27"/>
           <ellipse rx="12" ry="27"/>
           <path d="M-27 0 H27"/>
           <path d="M-23 -13 H23"/>
           <path d="M-23 13 H23"/>
         </g>
-        <text y="88" text-anchor="middle" font-size="19" font-weight="700" fill="#062B18">Internet</text>
-        <text y="112" text-anchor="middle" font-size="13.5" fill="#6E8276">Everyday browsing</text>
+        <text y="88" text-anchor="middle" font-size="19" font-weight="700" fill="#F3FAF5">Internet</text>
+        <text y="112" text-anchor="middle" font-size="13.5" fill="#8FAA9B">Everyday browsing</text>
       </g>
     </g>
 
     <g transform="translate(600 348)">
-      <rect x="-205" y="-22" width="410" height="44" rx="22" fill="#FFFFFF" stroke="#B5D6C1"/>
-      <g transform="translate(-178 0)" stroke="#00792B" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="-205" y="-22" width="410" height="44" rx="22" fill="#0B4024" stroke="#B5D6C1" stroke-opacity="0.24"/>
+      <g transform="translate(-178 0)" stroke="#2ECC71" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <rect x="-8" y="-8" width="16" height="13" rx="3"/>
         <path d="M-4 4 V8 H4 V4"/>
       </g>
-      <text x="-148" y="5" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#3E5E4D">Credentials encrypted with Android Keystore</text>
+      <text x="-148" y="5" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#B5D6C1">Credentials encrypted with Android Keystore</text>
     </g>
   </g>
 </svg>

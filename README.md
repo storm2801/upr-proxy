@@ -4,10 +4,10 @@
 
 <br>
 
-[![Última versión](https://img.shields.io/github/v/release/storm2801/upr-proxy?style=flat-square&color=00792B&label=versi%C3%B3n)](https://github.com/storm2801/upr-proxy/releases/latest)
-[![Build](https://img.shields.io/github/actions/workflow/status/storm2801/upr-proxy/build.yml?style=flat-square&color=0C7C34&label=build)](https://github.com/storm2801/upr-proxy/actions/workflows/build.yml)
-[![Android](https://img.shields.io/badge/Android-8.0%2B-00792B?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
-[![Licencia](https://img.shields.io/github/license/storm2801/upr-proxy?style=flat-square&color=0C7C34)](LICENSE)
+[![Última versión](https://img.shields.io/github/v/release/storm2801/upr-proxy?style=flat-square&color=1F9D55&label=versi%C3%B3n)](https://github.com/storm2801/upr-proxy/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/storm2801/upr-proxy/build.yml?style=flat-square&color=2ECC71&label=build)](https://github.com/storm2801/upr-proxy/actions/workflows/build.yml)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-1F9D55?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
+[![Licencia](https://img.shields.io/github/license/storm2801/upr-proxy?style=flat-square&color=2ECC71)](LICENSE)
 
 [Español](README.md) · [English](README_EN.md) · [Descargar APK](https://github.com/storm2801/upr-proxy/releases/latest) · [Documentación](docs/)
 
@@ -16,6 +16,8 @@
 ## ¿Qué es?
 
 **UPR Proxy** conecta tu Android a la WiFi de la Universidad de Pinar del Río y te da Internet sin configurar proxies a mano. La app crea una **VPN local**: todo el tráfico del teléfono sale por el proxy de la UPR con tu cuenta del campus.
+
+> ¿Prefieres computadora? También existe **[UPR Proxy Desktop](https://github.com/storm2801/upr-proxy-desktop)** para Windows, macOS y Linux, con la misma identidad visual.
 
 | | |
 |---|---|
@@ -47,7 +49,7 @@ La app captura el tráfico con una interfaz TUN, lo pasa por un puente SOCKS5 en
 <br>
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF4EE','primaryTextColor':'#062B18','primaryBorderColor':'#00792B','lineColor':'#54976F','secondaryColor':'#D9E9DF','tertiaryColor':'#F7FBF8','fontFamily':'Segoe UI, Roboto, Helvetica, Arial, sans-serif','actorBkg':'#EAF4EE','actorBorder':'#00792B','actorTextColor':'#062B18','signalColor':'#00792B','signalTextColor':'#3E5E4D','noteBkgColor':'#D9E9DF','noteBorderColor':'#B5D6C1'}}}%%
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#0B4024','primaryTextColor':'#F3FAF5','primaryBorderColor':'#2ECC71','lineColor':'#1F9D55','secondaryColor':'#08301B','tertiaryColor':'#04160C','fontFamily':'Segoe UI, Roboto, Helvetica, Arial, sans-serif','actorBkg':'#0B4024','actorBorder':'#2ECC71','actorTextColor':'#F3FAF5','signalColor':'#2ECC71','signalTextColor':'#B5D6C1','noteBkgColor':'#08301B','noteBorderColor':'#B5D6C1'}}}%%
 sequenceDiagram
     autonumber
     actor U as Usuario
@@ -105,8 +107,11 @@ Más detalles en [Preguntas frecuentes](docs/FAQ.md) y [Solución de problemas](
 ## Privacidad
 
 - Usuario y contraseña se guardan cifrados con **Android Keystore**.
-- Las credenciales solo se envían al proxy de la UPR para autenticarte.
-- Sin analíticas, sin rastreadores y sin servidores de terceros.
+- Las credenciales solo se envían al proxy y al portal de la UPR para autenticarte.
+- Sin analíticas, sin rastreadores y sin servidores propios.
+- El diagnóstico solo se comparte si tú lo pides.
+
+Más detalles en [PRIVACY.md](PRIVACY.md).
 
 ## Compilar
 
@@ -131,15 +136,31 @@ El APK firmado queda en `app/build/outputs/apk/release/`.
 | [Ramas y versiones](docs/BRANCHES.md) | Flujo de trabajo del repo |
 | [CI/CD](docs/CI-CD.md) | Compilación y releases automáticos |
 | [Actualizaciones firmadas](docs/ACTUALIZACIONES.md) | Manifiesto Ed25519, claves y verificación de APK |
+| [Términos de uso](TERMS.md) | Condiciones de uso y aviso de no afiliación |
+| [Privacidad](PRIVACY.md) | Datos que trata la app y permisos |
+| [Avisos de terceros](THIRD_PARTY_NOTICES.md) | Licencias de componentes incluidos |
 
 ## Créditos
 
 **Creadores:**
 
-**Héctor Manuel Gutiérrez - [@storm2801](https://github.com/storm2801)**
-
-**Marcel Expósito del Collado - [@m4rc3lex](https://github.com/m4rc3lex)**
+- **Héctor Manuel Gutiérrez** — [@storm2801](https://github.com/storm2801)
+- **Marcel Expósito del Collado** — [@m4rc3lex](https://github.com/m4rc3lex)
 
 ## Licencia
 
-[MIT](LICENSE) © 2026 UPR Proxy.
+Código bajo licencia [MIT](LICENSE) © 2026 storm2801. Traducción de referencia
+en [LICENSE.es.md](LICENSE.es.md).
+
+La tipografía **Outfit** se incluye bajo la SIL Open Font License 1.1; el texto
+está en [`licenses/Outfit-OFL.txt`](licenses/Outfit-OFL.txt). El resto de
+componentes de terceros y sus licencias están en
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+UPR Proxy es un proyecto independiente sin afiliación, patrocinio ni respaldo
+oficial de la Universidad de Pinar del Río. «UPR» se usa solo para describir la
+red del campus. Los derechos sobre nombres y marcas de terceros pertenecen a
+sus titulares.
+
+Al usar, compilar o distribuir el proyecto aceptas [TERMS.md](TERMS.md); el
+tratamiento de datos se describe en [PRIVACY.md](PRIVACY.md).

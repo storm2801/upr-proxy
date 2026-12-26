@@ -585,7 +585,7 @@
                         android:text="Versión"
                         android:textColor="@color/text_hint"
                         android:textSize="11sp"
-                        tools:text="Versión 2.2.0 · Creadores y actualizaciones" />
+                        tools:text="Versión 2.2.1 · Creadores y actualizaciones" />
                 </LinearLayout>
 
                 <ImageView

@@ -11,14 +11,21 @@ Recursos gráficos del proyecto. Todos usan la paleta de la app y se pueden edit
 
 ## Colores
 
+La identidad visual usa la paleta verde oscura de la app de escritorio. Las
+capturas reales de la app en `docs/screenshots/` no se recolorean.
+
 | Color | Hex | Uso |
 |---|---|---|
-| Verde UPR | `#00792B` | Primario, botones y enlaces |
-| Verde profundo | `#05532B` | Títulos y cabeceras |
-| Verde brillante | `#0C7C34` | Acentos y estados activos |
-| Menta suave | `#EAF4EE` | Fondos de tarjetas |
-| Borde verde | `#B5D6C1` | Bordes y separadores |
-| Texto fuerte | `#062B18` | Texto principal |
+| Verde noche | `#04160C` | Fondo más profundo |
+| Verde bosque | `#062515` | Fondo superior y degradados |
+| Verde pino | `#08301B` | Nodos y superficies |
+| Verde basalto | `#0B4024` | Píldoras y etiquetas |
+| Verde medio | `#1F9D55` | Secundario y degradados |
+| Verde brillante | `#2ECC71` | Acentos, iconos y estados activos |
+| Menta clara | `#F3FAF5` | Títulos y texto principal |
+| Verde salvia | `#B5D6C1` | Texto de apoyo y bordes |
+| Verde atenuado | `#8FAA9B` | Etiquetas y subtítulos |
+| Menta de acento | `#A8E8C0` | Texto sobre píldoras verdes |
 
 ## Vista previa social
 
