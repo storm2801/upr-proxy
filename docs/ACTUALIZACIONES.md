@@ -12,7 +12,10 @@ La versión **2.2.0** conserva el mismo esquema, manifiesto y claves; añade
 diagnóstico sanitizado, tolerancia a cambios de red y ayuda de batería.
 La versión **2.2.1** mantiene el mismo esquema, manifiesto y claves; alinea los
 botones de «Acerca de», añade documentos legales y actualiza la identidad visual.
-La comprobación de actualizaciones sigue usando el manifiesto firmado.
+La versión **2.2.2** mantiene el mismo esquema, manifiesto y claves; renueva
+los banners y las capturas del README y suaviza el aviso de proyecto
+independiente. La comprobación de actualizaciones sigue usando el manifiesto
+firmado.
 
 Las versiones anteriores (como 2.0.4) no tienen este actualizador: pueden
 instalar 2.1.0 manualmente desde la release. A partir de 2.1.0 las versiones

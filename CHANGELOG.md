@@ -5,7 +5,7 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
-## [Unreleased]
+## [2.2.2] - 2026-12-26
 
 ### Cambiado
 - **Capturas del README**: `docs/screenshots/black-theme.png` y `white-theme.png` sustituyen a las capturas anteriores en ambos README, en PNG real sin EXIF.
