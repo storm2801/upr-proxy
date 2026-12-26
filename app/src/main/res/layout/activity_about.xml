@@ -212,6 +212,65 @@
                     app:icon="@drawable/ic_update" />
             </LinearLayout>
 
+            <!-- Ayuda -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="8dp"
+                android:fontFamily="@font/outfit_semibold"
+                android:letterSpacing="0.12"
+                android:text="AYUDA Y BATERÍA"
+                android:textColor="@color/text_hint"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card_bento"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/outfit_semibold"
+                    android:text="Evita cortes en segundo plano"
+                    android:textColor="@color/text"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:fontFamily="@font/outfit_regular"
+                    android:lineSpacingExtra="2dp"
+                    android:text="Revisa los pasos para tu fabricante y permite que UPR Proxy funcione sin restricciones de batería."
+                    android:textColor="@color/text_soft"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnBatteryHelp"
+                    style="@style/Widget.UPR.Button.Accent"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="12dp"
+                    android:text="Ahorro de batería"
+                    app:icon="@drawable/ic_power" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPlayProtectHelp"
+                    style="@style/Widget.UPR.Button.Ghost"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="8dp"
+                    android:text="Guía de Play Protect"
+                    app:icon="@drawable/ic_lock" />
+            </LinearLayout>
+
             <!-- Creadores -->
             <TextView
                 android:layout_width="match_parent"

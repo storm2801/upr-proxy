@@ -1,6 +1,7 @@
 package com.upr.proxy
 
 import android.content.Context
+import android.net.Network
 import android.util.Base64
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
@@ -8,6 +9,7 @@ import java.io.Closeable
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URL
@@ -168,6 +170,9 @@ class CampusHttp private constructor() {
                 arrayOf(host)
             }
 
+            val network = NetworkProbe.uprWifiNetwork(ctx)
+                ?: throw IOException("No hay WiFi de la UPR para consultar las actualizaciones")
+
             var lastError: Exception? = null
             for (candidate in candidates) {
                 try {
@@ -181,6 +186,7 @@ class CampusHttp private constructor() {
                         port,
                         user,
                         pass,
+                        network,
                     )
                 } catch (e: ProxyAuthException) {
                     throw UpdateNetwork.NonRetryableException(e.message ?: "Credenciales del proxy incorrectas")
@@ -203,6 +209,7 @@ class CampusHttp private constructor() {
             proxyPort: Int,
             user: String,
             pass: String,
+            network: Network,
         ): Response {
             if (!UpdateNetwork.isAllowedGithubUrl(url)) {
                 throw UpdateNetwork.NonRetryableException("Host de actualización no permitido")
@@ -219,6 +226,7 @@ class CampusHttp private constructor() {
                     proxyPort,
                     user,
                     pass,
+                    network,
                 )
                 val redirectUrl = response.redirectUrl
                 if (redirectUrl != null) {
@@ -263,6 +271,7 @@ class CampusHttp private constructor() {
             proxyPort: Int,
             user: String,
             pass: String,
+            network: Network,
         ): Response {
             val tls = "https".equals(url.protocol, ignoreCase = true)
             val targetHost = url.host
@@ -270,7 +279,18 @@ class CampusHttp private constructor() {
 
             var socket: Socket = Socket()
             try {
-                socket.connect(InetSocketAddress(proxyHost, proxyPort), connectTimeoutMs)
+                try {
+                    network.bindSocket(socket)
+                } catch (e: Exception) {
+                    throw IOException("No se pudo atar la descarga a la WiFi de la UPR", e)
+                }
+                val proxyAddress = if (DirectRoutePolicy.parseIpv4(proxyHost) != null) {
+                    InetAddress.getByName(proxyHost)
+                } else {
+                    NetworkProbe.resolveOnNetwork(network, proxyHost).firstOrNull()
+                        ?: throw IOException("No se pudo resolver el proxy de la UPR")
+                }
+                socket.connect(InetSocketAddress(proxyAddress, proxyPort), connectTimeoutMs)
                 socket.soTimeout = readTimeoutMs
                 socket.tcpNoDelay = true
 

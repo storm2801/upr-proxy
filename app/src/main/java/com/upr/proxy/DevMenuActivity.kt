@@ -191,7 +191,7 @@ class DevMenuActivity : AppCompatActivity() {
         }
 
         Toast.makeText(this, "Probando conexión…", Toast.LENGTH_SHORT).show()
-        TestConnection.run(host, port, user, pass) { result ->
+        TestConnection.run(this@DevMenuActivity, host, port, user, pass) { result ->
             ErrorDialog.show(
                 this,
                 if (result.ok) "Conexión correcta" else "Error de conexión",

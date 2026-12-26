@@ -6,8 +6,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.VpnService
 import android.os.Build
 import android.os.Handler
@@ -39,6 +42,7 @@ class ProxyVpnService : VpnService() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var cm: ConnectivityManager? = null
+    @Volatile private var boundNetwork: Network? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastStartId = startId
@@ -110,11 +114,11 @@ class ProxyVpnService : VpnService() {
 
         createNotificationChannel()
         val notif = buildNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(
                 NOTIFICATION_ID,
                 notif,
-                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
             )
         } else {
             startForeground(NOTIFICATION_ID, notif)
@@ -144,53 +148,62 @@ class ProxyVpnService : VpnService() {
                 var failure: String? = null
                 try {
                     if (user.trim().isEmpty() || pass.isEmpty()) {
-                        failure = "Faltan el usuario o la contraseña."
+                        failure = ConnectionMessages.MISSING_CREDENTIALS
                     } else {
                         var port = 8080
                         try { port = portStr.toInt() } catch (ignored: Exception) {}
                         if (token != connectionToken || stopping) return
 
-                        val check = TestConnection.check(
-                            host, port, user, pass, 8000, null,
-                        )
-                        if (token != connectionToken || stopping) return
-
-                        if (check.status == TestConnection.Status.AUTH_FAILED) {
-                            failure = "Usuario o contraseña incorrectos."
-                        } else if (check.ok) {
-                            verified = true
-                        } else if (force) {
-                            // El usuario eligió conectar de todos modos tras un
-                            // fallo que no fue de credenciales.
-                            verified = true
-                        } else if (PortalLogin.canAttemptAutoLogin(this@ProxyVpnService)) {
-                            phase = "Iniciando sesión en la intranet…"
-                            updateNotificationNow()
-                            L.i(TAG, "Portal pendiente; iniciando sesión automática")
-                            val result = PortalLogin.ensureAccess(
-                                this@ProxyVpnService, host, port, user, pass, 8000,
+                        val network = NetworkProbe.allowedWifiNetwork(this@ProxyVpnService, host)
+                        if (network == null) {
+                            L.w(TAG, "Conexión cancelada: no hay WiFi permitida para $host")
+                            failure = ConnectionMessages.noNetworkFor(host)
+                        } else {
+                            val check = TestConnection.check(
+                                host, port, user, pass, 8000, network,
                             )
                             if (token != connectionToken || stopping) return
-                            L.i(TAG, "Login automático del portal: " + result.message)
-                            if (result.ok) {
+
+                            if (check.status == TestConnection.Status.AUTH_FAILED) {
+                                failure = check.message
+                            } else if (check.ok) {
                                 verified = true
-                            } else if (result.authRejected) {
-                                failure = "Usuario o contraseña incorrectos."
+                            } else if (force) {
+                                // El usuario eligió conectar de todos modos tras un
+                                // fallo que no fue de credenciales.
+                                verified = true
+                            } else if (PortalLogin.canAttemptAutoLogin(this@ProxyVpnService)) {
+                                phase = "Iniciando sesión en la intranet…"
+                                updateNotificationNow()
+                                L.i(TAG, "Portal pendiente; iniciando sesión automática")
+                                val result = PortalLogin.ensureAccess(
+                                    this@ProxyVpnService, host, port, user, pass, 8000,
+                                )
+                                if (token != connectionToken || stopping) return
+                                L.i(TAG, "Login automático del portal: ok=${result.ok} rechazo=${result.authRejected}")
+                                if (result.ok) {
+                                    verified = true
+                                } else if (result.authRejected) {
+                                    failure = ConnectionMessages.PORTAL_REJECTED
+                                } else {
+                                    failure = result.message
+                                }
                             } else {
-                                failure = result.message
+                                failure = check.message
                             }
-                        } else {
-                            failure = check.message
                         }
                     }
                 } catch (t: Throwable) {
-                    L.w(TAG, "No se pudo preparar la conexión: ${t.message}")
-                    failure = "No se pudo preparar la conexión: ${t.message}"
+                    L.w(TAG, "No se pudo preparar la conexión: ${t.javaClass.simpleName}")
+                    failure = ConnectionMessages.VERIFY_ERROR
                 }
 
                 if (token != connectionToken || stopping) return
                 if (!verified) {
-                    val message = failure ?: "No se pudo verificar el proxy."
+                    if (NetworkProbe.allowedWifiNetwork(this@ProxyVpnService, host) == null) {
+                        failure = ConnectionMessages.noNetworkFor(host)
+                    }
+                    val message = failure ?: ConnectionMessages.VERIFY_ERROR
                     ui.post {
                         if (token == connectionToken && !stopping) fallarConexion(message)
                     }
@@ -228,6 +241,7 @@ class ProxyVpnService : VpnService() {
             override fun run() {
                 try {
                     if (stopping || vpnInterface == null) return
+                    if (NetworkProbe.uprWifiNetwork(this@ProxyVpnService) == null) return
                     if (!PortalLogin.needsLogin(this@ProxyVpnService)) return
 
                     L.i(TAG, "Sesión del portal pendiente; renovando ($reason)")
@@ -235,9 +249,9 @@ class ProxyVpnService : VpnService() {
                         this@ProxyVpnService, proxyServer, parsePort(),
                         proxyUser, proxyPassword, 8000,
                     )
-                    L.i(TAG, "Renovación del portal: " + result.message)
+                    L.i(TAG, "Renovación del portal: ok=${result.ok}")
                 } catch (t: Throwable) {
-                    L.w(TAG, "No se pudo renovar el portal: ${t.message}")
+                    L.w(TAG, "No se pudo renovar el portal: ${t.javaClass.simpleName}")
                 }
             }
         }, "portal-reauth").start()
@@ -246,6 +260,13 @@ class ProxyVpnService : VpnService() {
     private fun startVpn(token: Long, host: String, portStr: String, user: String, pass: String) {
         if (token != connectionToken || stopping) return
         phase = "Preparando conexión…"
+
+        val selectedNetwork = NetworkProbe.allowedWifiNetwork(this, host)
+        if (selectedNetwork == null) {
+            L.w(TAG, "No se inicia la VPN: no hay WiFi permitida para $host")
+            failAsync(token, ConnectionMessages.noNetworkFor(host))
+            return
+        }
 
         try {
             val builder = Builder().apply {
@@ -294,7 +315,7 @@ class ProxyVpnService : VpnService() {
             val pfd = builder.establish()
             if (pfd == null) {
                 L.e(TAG, "establish() devolvió null — la VPN no pudo crearse")
-                failAsync(token, "No se pudo crear la VPN.")
+                failAsync(token, ConnectionMessages.VPN_START_ERROR)
                 return
             }
 
@@ -314,30 +335,61 @@ class ProxyVpnService : VpnService() {
                 if (cm == null) {
                     cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager?
                 }
-                if (networkCallback == null && cm != null) {
+                val manager = cm
+                if (networkCallback == null && manager != null) {
                     val callback = object : ConnectivityManager.NetworkCallback() {
                         override fun onAvailable(network: Network) {
-                            L.i(TAG, "Red disponible de nuevo.")
-                            reauthPortalIfNeeded("red disponible")
+                            if (network != selectedNetwork) return
+                            ui.post {
+                                evaluarEventoRed(UprNetworkPolicy.Event.AVAILABLE, network, false)
+                            }
                         }
 
                         override fun onLost(network: Network) {
-                            L.w(TAG, "Red perdida. Esperando reconexión...")
+                            if (network != selectedNetwork) return
+                            ui.post {
+                                evaluarEventoRed(UprNetworkPolicy.Event.LOST, network, true)
+                            }
+                        }
+
+                        override fun onCapabilitiesChanged(
+                            network: Network,
+                            networkCapabilities: NetworkCapabilities,
+                        ) {
+                            if (network != selectedNetwork) return
+                            ui.post {
+                                evaluarEventoRed(
+                                    UprNetworkPolicy.Event.CAPABILITIES_CHANGED,
+                                    network,
+                                    false,
+                                )
+                            }
                         }
                     }
-                    networkCallback = callback
-                    cm?.registerDefaultNetworkCallback(callback)
+                    boundNetwork = selectedNetwork
+                    val request = NetworkRequest.Builder()
+                        .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                        .build()
+                    try {
+                        manager.registerNetworkCallback(request, callback)
+                        networkCallback = callback
+                    } catch (e: Exception) {
+                        L.e(TAG, "No se pudo vigilar la red WiFi: ${e.javaClass.simpleName}")
+                        boundNetwork = null
+                        failAsync(token, ConnectionMessages.VPN_START_ERROR)
+                        return
+                    }
                 }
 
                 L.i(TAG, "✅ VPN establecida")
 
                 val created = ProxyForwarder(
                     applicationContext, vpnInterface!!, host, portStr, user, pass,
-                    ProxyForwarder.Listener { message -> ui.post {
-                        if (token == connectionToken && !stopping) {
-                            failAsync(token, "La VPN se detuvo: $message")
-                        }
-                    } },
+                    listener = ProxyForwarder.Listener { message ->
+                        L.w(TAG, "El túnel se detuvo: $message")
+                        failAsync(token, ConnectionMessages.VPN_STOPPED)
+                    },
+                    boundNetwork = selectedNetwork,
                 )
                 forwarder = created
                 val t = Thread(created, "upr-proxy-forwarder")
@@ -352,12 +404,8 @@ class ProxyVpnService : VpnService() {
             if (!f.awaitStart(TUNNEL_START_TIMEOUT_MS)) {
                 if (token != connectionToken || stopping) return
                 val err = f.startupError
-                L.e(TAG, "No se pudo iniciar el túnel: $err")
-                failAsync(
-                    token,
-                    "No se pudo iniciar el túnel"
-                        + (if (!err.isNullOrEmpty()) ": $err" else "."),
-                )
+                L.e(TAG, "No se pudo iniciar el túnel: ${err ?: "sin detalle"}")
+                failAsync(token, ConnectionMessages.VPN_TUNNEL_ERROR)
                 return
             }
             synchronized(lifecycleLock) {
@@ -372,9 +420,52 @@ class ProxyVpnService : VpnService() {
                 L.i(TAG, "VPN activa → $host:$portStr")
             }
         } catch (t: Throwable) {
-            L.e(TAG, "Error al iniciar VPN: ${t.message}")
+            L.e(TAG, "Error al iniciar VPN: ${t.javaClass.simpleName}")
             if (token == connectionToken && !stopping) {
-                failAsync(token, "Error al iniciar la VPN: ${t.message}")
+                failAsync(token, ConnectionMessages.VPN_START_ERROR)
+            }
+        }
+    }
+
+    /**
+     * Aplica la política pura ante eventos de la WiFi atada. Si la red deja
+     * de ser la UPR (o cambia), detiene la VPN antes de que el tráfico pueda
+     * salir por datos móviles. Si sigue la WiFi UPR sin validar, renueva el
+     * portal sin tocar el túnel.
+     */
+    private fun evaluarEventoRed(
+        event: UprNetworkPolicy.Event,
+        network: Network,
+        boundLost: Boolean,
+    ) {
+        if (stopping || vpnInterface == null) return
+        val manager = cm ?: getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val snapshot = if (event == UprNetworkPolicy.Event.LOST) {
+            null
+        } else {
+            NetworkProbe.snapshot(manager, network)
+        }
+        val sameNetwork = network == boundNetwork
+        val action = UprNetworkPolicy.evaluateNetworkEvent(
+            event = event,
+            snapshot = snapshot,
+            sameNetwork = sameNetwork,
+            serverHost = proxyServer,
+            active = true,
+            boundLost = boundLost,
+        )
+        when (action) {
+            UprNetworkPolicy.Action.Keep, UprNetworkPolicy.Action.Ignore -> Unit
+            UprNetworkPolicy.Action.Reauth -> {
+                L.i(TAG, "WiFi UPR sin validar; revisando portal")
+                reauthPortalIfNeeded("red UPR sin validar")
+            }
+            is UprNetworkPolicy.Action.Stop -> {
+                L.w(TAG, "VPN detenida por cambio de red (${action.reason})")
+                ProxyStatus.setError(
+                    ConnectionMessages.networkStopMessage(action.reason, proxyServer),
+                )
+                detenerTodo()
             }
         }
     }
@@ -437,6 +528,7 @@ class ProxyVpnService : VpnService() {
                 try { manager.unregisterNetworkCallback(callback) } catch (ignored: Exception) {}
                 networkCallback = null
             }
+            boundNetwork = null
 
             vpnInterface?.let {
                 try { it.close() } catch (ignored: IOException) {}

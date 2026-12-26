@@ -198,7 +198,11 @@ object UpdateDialog {
             ctx.startActivity(intent)
         }.onFailure { e ->
             L.e("UpdateDialog", "Error al abrir el instalador", e)
-            Toast.makeText(ctx, "Error al abrir el instalador: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                ctx,
+                "No se pudo abrir el instalador. Inténtalo de nuevo o instala el archivo desde Descargas.",
+                Toast.LENGTH_LONG,
+            ).show()
         }
     }
 

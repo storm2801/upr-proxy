@@ -405,7 +405,7 @@ class MainActivity : AppCompatActivity() {
             .start()
         L.i("MainActivity", "Verificando proxy antes de conectar")
 
-        TestConnection.run(host, port, user, pass) { result ->
+        TestConnection.run(this@MainActivity, host, port, user, pass) { result ->
             spinnerToggle?.visibility = View.GONE
             // Si la operación se canceló (permiso denegado, activity cerrada…)
             // no continuamos con un callback viejo.
@@ -474,15 +474,19 @@ class MainActivity : AppCompatActivity() {
             append("\n\n¿Quieres intentar conectar de todos modos?")
         }
 
-        AlertDialog.Builder(this@MainActivity)
+        val builder = AlertDialog.Builder(this@MainActivity)
             .setTitle(R.string.connection_failed_title)
             .setMessage(texto)
-            .setPositiveButton(R.string.connect_anyway) { _, _ ->
+        val canForce = NetworkProbe.allowedWifiNetwork(this@MainActivity, serverHost) != null
+        if (canForce) {
+            builder.setPositiveButton(R.string.connect_anyway) { _, _ ->
                 if (transitionInProgress || ProxyStatus.vpnRunning.get()) return@setPositiveButton
                 L.i("MainActivity", "Forzando conexión sin verificación previa")
                 beginTransition(true)
                 solicitarPermisoVpnYConectar(true)
             }
+        }
+        builder
             .setNeutralButton(R.string.open_portal) { _, _ -> abrirPortalUpr() }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -592,6 +596,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startVpnService(force: Boolean) {
+        if (NetworkProbe.allowedWifiNetwork(this, serverHost) == null) {
+            L.w("MainActivity", "VPN no iniciada: no hay WiFi permitida para $serverHost")
+            ProxyStatus.desiredConnected.set(false)
+            cancelTransition()
+            quickToast(ConnectionMessages.noNetworkFor(serverHost))
+            return
+        }
         ProxyStatus.desiredConnected.set(true)
         beginTransition(true)
         try {
@@ -609,7 +620,7 @@ class MainActivity : AppCompatActivity() {
             L.e("MainActivity", "No se pudo iniciar la VPN", e)
             ProxyStatus.desiredConnected.set(false)
             cancelTransition()
-            Toast.makeText(this, "No se pudo iniciar la VPN: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, ConnectionMessages.VPN_START_ERROR, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -625,7 +636,7 @@ class MainActivity : AppCompatActivity() {
             L.e("MainActivity", "No se pudo solicitar la desconexión", e)
             ProxyStatus.desiredConnected.set(ProxyStatus.vpnRunning.get())
             cancelTransition()
-            Toast.makeText(this, "No se pudo desconectar: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "No se pudo desconectar. Inténtalo de nuevo.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -917,7 +928,7 @@ class MainActivity : AppCompatActivity() {
         btnTest.isEnabled = false
         btnTest.setText("Probando…")
 
-        TestConnection.run(host, port, user, pass) { result ->
+        TestConnection.run(this@MainActivity, host, port, user, pass) { result ->
             btnTest.isEnabled = true
             btnTest.setText(R.string.test_connection)
             Toast.makeText(this@MainActivity, result.message, Toast.LENGTH_LONG).show()
@@ -929,24 +940,28 @@ class MainActivity : AppCompatActivity() {
     private fun registrarMonitorRed() {
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
         val req = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .build()
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 ui.post {
-                    if (ProxyStatus.desiredConnected.get()
-                        && !ProxyStatus.vpnRunning.get()
-                        && !transitionInProgress
-                    ) {
-                        L.i("MainActivity", "Red disponible, reconectando VPN…")
-                        startVpnService(false)
+                    if (!ProxyStatus.desiredConnected.get()
+                        || ProxyStatus.vpnRunning.get()
+                        || transitionInProgress
+                    ) return@post
+                    val snapshot = NetworkProbe.snapshot(cm, network)
+                    if (!UprNetworkPolicy.allowsVpn(snapshot, serverHost)) {
+                        L.i("MainActivity", "WiFi no permitida; no se reconecta la VPN")
+                        return@post
                     }
+                    L.i("MainActivity", "WiFi permitida disponible, reconectando VPN…")
+                    startVpnService(false)
                 }
             }
         }
         netCallback = cb
         runCatching { cm.registerNetworkCallback(req, cb) }
-            .onFailure { e -> L.w("MainActivity", "NetCallback: ${e.message}") }
+            .onFailure { e -> L.w("MainActivity", "NetCallback: ${e.javaClass.simpleName}") }
     }
 
     // ---------- Versión y «Acerca de» ----------

@@ -1,6 +1,5 @@
 package com.upr.proxy
 
-import android.util.Base64
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -43,20 +42,17 @@ class Socks5HttpBridge(
         /** Reintentos ante 503 Service Unavailable (transitorio por congestión del proxy). */
         private const val MAX_RETRIES_503 = 2
         private const val RETRY_BACKOFF_MS = 300L
+        private val FALLBACK_PROXY_IP =
+            InetAddress.getByAddress(byteArrayOf(10, 2, 1, 80))
     }
 
-    private val authHeader: String? = if (!user.isNullOrEmpty()) {
-        val cred = "$user:${pass ?: ""}"
-        "Basic " + Base64.encodeToString(cred.toByteArray(), Base64.NO_WRAP)
-    } else {
-        null
-    }
+    private val authHeader: String? = ProxyHttpProtocol.basicAuthHeader(user, pass)
 
     /** Política pura de salida directa (UPR, IPv4 privadas y caché con TTL). */
     private val routePolicy = DirectRoutePolicy()
 
     /** IP directa por si el DNS del dominio de la UPR falla en tiempo de ejecución. */
-    private val fallbackHost: String? = if (httpProxyHost != null && httpProxyHost.endsWith("upr.edu.cu")) "10.2.1.80" else null
+    private val fallbackHost: String? = if (DirectRoutePolicy.isUprHostname(httpProxyHost)) "10.2.1.80" else null
 
     private var serverSocket: ServerSocket? = null
     private var acceptThread: Thread? = null
@@ -108,12 +104,31 @@ class Socks5HttpBridge(
         return ipOrHost
     }
 
+    @Throws(IOException::class)
     private fun applyWifiBinding(socket: Socket) {
         try {
             bindToWifi(socket)
         } catch (e: Exception) {
             L.w(TAG, "No se pudo atar socket a WiFi: ${e.javaClass.simpleName}")
+            throw IOException("No se pudo atar el socket a la WiFi", e)
         }
+    }
+
+    /**
+     * Resuelve el proxy usando la red WiFi atada (el resolver inyectado usa
+     * `Network.getAllByName` en Android 10+). Si el dominio UPR no resuelve,
+     * usa la IP literal 10.2.1.80 sin consultar DNS.
+     */
+    private fun resolveProxyAddress(): InetAddress? {
+        val host = httpProxyHost ?: return null
+        val resolved = runCatching { resolveHost(host) }.getOrNull()
+        val first = resolved?.firstOrNull()
+        if (first != null) return first
+        if (fallbackHost != null) {
+            L.w(TAG, "DNS no resuelve $host; usando $fallbackHost")
+            return FALLBACK_PROXY_IP
+        }
+        return null
     }
 
     /**
@@ -257,33 +272,35 @@ class Socks5HttpBridge(
             // ---- Handshake SOCKS5 ----
             val hello = ByteArray(2)
             if (!readFully(input, hello)) return
-            if ((hello[0].toInt() and 0xFF) != 0x05) return
+            if ((hello[0].toInt() and 0xFF) != Socks5Protocol.VERSION) return
             val nMethods = hello[1].toInt() and 0xFF
             val methods = ByteArray(nMethods)
             if (!readFully(input, methods)) return
-
-            out.write(byteArrayOf(0x05, 0x00))
+            val selected = Socks5Protocol.selectMethod(methods)
+            out.write(Socks5Protocol.encodeGreetingResponse(selected))
             out.flush()
+            if (selected == Socks5Protocol.METHOD_NO_ACCEPTABLE) return
 
             // ---- Petición ----
             val req = ByteArray(4)
             if (!readFully(input, req)) return
-            if ((req[0].toInt() and 0xFF) != 0x05) return
-            val cmd = req[1].toInt() and 0xFF
-            val atyp = req[3].toInt() and 0xFF
+            val header = Socks5Protocol.parseHeader(req) ?: return
+            if (header.version != Socks5Protocol.VERSION) return
+            val cmd = header.command
+            val atyp = header.addressType
 
-            if (cmd != 0x01) {
-                sendSocksReply(out, 0x07)
+            if (cmd != Socks5Protocol.CMD_CONNECT) {
+                sendSocksReply(out, Socks5Protocol.REPLY_COMMAND_NOT_SUPPORTED)
                 return
             }
 
             var host = when (atyp) {
-                0x01 -> {
+                Socks5Protocol.ATYP_IPV4 -> {
                     val a = ByteArray(4)
                     if (!readFully(input, a)) return
-                    "${a[0].toInt() and 0xFF}.${a[1].toInt() and 0xFF}.${a[2].toInt() and 0xFF}.${a[3].toInt() and 0xFF}"
+                    Socks5Protocol.formatIpv4(a) ?: return
                 }
-                0x03 -> {
+                Socks5Protocol.ATYP_DOMAIN -> {
                     val lenBuf = ByteArray(1)
                     if (!readFully(input, lenBuf)) return
                     val len = lenBuf[0].toInt() and 0xFF
@@ -291,35 +308,30 @@ class Socks5HttpBridge(
                     if (!readFully(input, d)) return
                     String(d, StandardCharsets.UTF_8)
                 }
-                0x04 -> {
+                Socks5Protocol.ATYP_IPV6 -> {
                     val a = ByteArray(16)
                     if (!readFully(input, a)) return
-                    buildString {
-                        for (i in 0 until 16 step 2) {
-                            if (i > 0) append(':')
-                            append(Integer.toHexString(((a[i].toInt() and 0xFF) shl 8) or (a[i + 1].toInt() and 0xFF)))
-                        }
-                    }
+                    Socks5Protocol.formatIpv6(a) ?: return
                 }
                 else -> {
-                    sendSocksReply(out, 0x08)
+                    sendSocksReply(out, Socks5Protocol.REPLY_ADDRESS_TYPE_NOT_SUPPORTED)
                     return
                 }
             }
 
             val portBuf = ByteArray(2)
             if (!readFully(input, portBuf)) return
-            val destPort = ((portBuf[0].toInt() and 0xFF) shl 8) or (portBuf[1].toInt() and 0xFF)
+            val destPort = Socks5Protocol.parsePort(portBuf[0], portBuf[1])
 
             // Intranet UPR y rangos privados: el proxy corporativo no los alcanza.
             if (routePolicy.isDirect(host)) {
                 val target = connectDirect(host, destPort)
                 if (target == null) {
-                    try { sendSocksReply(out, 0x05) } catch (_: IOException) {}
+                    try { sendSocksReply(out, Socks5Protocol.REPLY_GENERAL_FAILURE) } catch (_: IOException) {}
                     return
                 }
                 try {
-                    sendSocksReply(out, 0x00)
+                    sendSocksReply(out, Socks5Protocol.REPLY_SUCCEEDED)
                     counted = true
                     relay(client, input, out, target, target.getInputStream(), target.getOutputStream())
                 } catch (e: IOException) {
@@ -340,6 +352,7 @@ class Socks5HttpBridge(
             // de forma transitoria bajo carga. Reintentar la conexión resuelve
             // la mayoría de los fallos sin afectar al usuario.
             var attempt = 0
+            var hostnameRetried = false
             var conectado = false
             while (attempt <= MAX_RETRIES_503 && !conectado) {
                 val proxy = Socket()
@@ -348,12 +361,9 @@ class Socks5HttpBridge(
                     proxy.sendBufferSize = 131072
                     proxy.receiveBufferSize = 131072
                     applyWifiBinding(proxy)
-                    var proxyAddr = InetSocketAddress(httpProxyHost, httpProxyPort)
-                    if (proxyAddr.isUnresolved && fallbackHost != null) {
-                        L.w(TAG, "DNS no resuelve $httpProxyHost; usando $fallbackHost")
-                        proxyAddr = InetSocketAddress(fallbackHost, httpProxyPort)
-                    }
-                    proxy.connect(proxyAddr, CONNECT_TIMEOUT_MS)
+                    val proxyAddress = resolveProxyAddress()
+                        ?: throw IOException("No se pudo resolver el proxy")
+                    proxy.connect(InetSocketAddress(proxyAddress, httpProxyPort), CONNECT_TIMEOUT_MS)
                     proxy.soTimeout = CONNECT_TIMEOUT_MS
                     proxy.tcpNoDelay = true
                     proxy.keepAlive = true
@@ -361,45 +371,27 @@ class Socks5HttpBridge(
                     val pOut = proxy.getOutputStream()
                     val pIn = proxy.getInputStream()
 
-                    var formattedHost = host
-                    if (formattedHost.contains(":") && !formattedHost.startsWith("[")) {
-                        formattedHost = "[$formattedHost]"
-                    }
-
-                    val sb = StringBuilder()
-                    sb.append("CONNECT ").append(formattedHost).append(":").append(destPort).append(" HTTP/1.1\r\n")
-                    sb.append("Host: ").append(formattedHost).append(":").append(destPort).append("\r\n")
-                    sb.append("Proxy-Connection: keep-alive\r\n")
-                    sb.append("Connection: keep-alive\r\n")
-                    sb.append("User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36\r\n")
-                    sb.append("Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8\r\n")
-                    sb.append("Accept-Language: es-ES,es;q=0.9,en-US;q=0.8,en;q=0.7\r\n")
-                    if (authHeader != null) {
-                        sb.append("Proxy-Authorization: ").append(authHeader).append("\r\n")
-                    }
-                    sb.append("\r\n")
-                    val reqBytes = sb.toString().toByteArray(StandardCharsets.UTF_8)
+                    val reqBytes = ProxyHttpProtocol.buildConnectRequest(host, destPort, authHeader)
                     pOut.write(reqBytes)
                     pOut.flush()
                     ProxyStatus.bytesSent.addAndGet(reqBytes.size.toLong())
 
                     val statusLine = readLine(pIn)
-                    if (statusLine == null || !statusLine.contains(" 200 ")) {
+                    val status = ProxyHttpProtocol.parseStatusLine(statusLine)
+                    if (!ProxyHttpProtocol.isSuccess(status)) {
                         // Consumir cabeceras para no dejar el socket colgado
                         while (true) {
                             val hdr = readLine(pIn) ?: break
                             if (hdr.isEmpty()) break
                         }
 
-                        if (statusLine != null && statusLine.contains(" 503 ")
+                        if (ProxyHttpProtocol.isTransientUnavailable(status)
                             && attempt < MAX_RETRIES_503
                         ) {
                             L.w(
                                 TAG,
                                 "Proxy 503 para $host:$destPort (intento ${attempt + 1}/$MAX_RETRIES_503) → reintentando"
                             )
-                            openSockets.remove(proxy)
-                            try { proxy.close() } catch (_: IOException) {}
                             attempt++
                             try {
                                 Thread.sleep(RETRY_BACKOFF_MS * attempt)
@@ -410,23 +402,19 @@ class Socks5HttpBridge(
                         }
                         // 403 puede significar que el proxy solo acepta hostnames.
                         // Intentar reverse DNS UNA SOLA VEZ si el destino era IP.
-                        if (statusLine != null && statusLine.contains(" 403 ")
-                            && isIpLiteral(host)
+                        if (ProxyHttpProtocol.shouldRetryAsHostname(status, isIpLiteral(host))
+                            && !hostnameRetried
                         ) {
                             val hostname = resolveHostname(host)
                             if (hostname != host) {
                                 L.i(TAG, "403 en IP, reintentando como $hostname")
                                 host = hostname
-                                openSockets.remove(proxy)
-                                try { proxy.close() } catch (_: IOException) {}
-                                attempt++  // cuenta como reintento
-                                if (attempt <= MAX_RETRIES_503 + 1) {
-                                    continue  // vuelve al while
-                                }
+                                hostnameRetried = true
+                                continue
                             }
                         }
-                        L.w(TAG, "Proxy rechazó CONNECT: $statusLine")
-                        sendSocksReply(out, 0x05)
+                        L.w(TAG, "Proxy rechazó CONNECT: ${status?.line ?: "sin respuesta"}")
+                        sendSocksReply(out, Socks5Protocol.REPLY_GENERAL_FAILURE)
                         return
                     }
                     while (true) {
@@ -435,16 +423,14 @@ class Socks5HttpBridge(
                     }
 
                     // L.i(TAG, "✅ Proxy aceptó CONNECT → " + host + ":" + destPort);
-                    sendSocksReply(out, 0x00)
+                    sendSocksReply(out, Socks5Protocol.REPLY_SUCCEEDED)
                     counted = true
                     relay(client, input, out, proxy, pIn, pOut)
                     conectado = true
 
                 } catch (e: IOException) {
                     L.w(TAG, "Error conectando al proxy: ${e.message}")
-                    try { sendSocksReply(out, 0x05) } catch (_: IOException) {}
-                    openSockets.remove(proxy)
-                    try { proxy.close() } catch (_: IOException) {}
+                    try { sendSocksReply(out, Socks5Protocol.REPLY_GENERAL_FAILURE) } catch (_: IOException) {}
                     return
                 } finally {
                     // Cerrar SIEMPRE el socket del proxy. Antes se quedaba
@@ -517,13 +503,7 @@ class Socks5HttpBridge(
 
     @Throws(IOException::class)
     private fun sendSocksReply(out: OutputStream, rep: Int) {
-        out.write(
-            byteArrayOf(
-                0x05, rep.toByte(), 0x00, 0x01,
-                0x00, 0x00, 0x00, 0x00,
-                0x00, 0x00
-            )
-        )
+        out.write(Socks5Protocol.encodeReply(rep))
         out.flush()
     }
 
