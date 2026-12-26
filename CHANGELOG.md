@@ -5,6 +5,22 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.2.1] - 2026-12-25
+
+### Añadido
+- **Documentos legales**: `LICENSE.es.md`, `TERMS.md`, `PRIVACY.md`, `THIRD_PARTY_NOTICES.md` y revisión del `CODE_OF_CONDUCT.md`. README y README_EN enlazan los documentos y aclaran que el proyecto no está afiliado ni respaldado oficialmente por la Universidad de Pinar del Río.
+- **Enlace a la app de escritorio** en los README y en la sección de créditos.
+
+### Cambiado
+- **«Acerca de»**: el texto con icono de «Buscar actualizaciones», «Ahorro de batería», «Guía de Play Protect» y «Preguntas frecuentes» queda alineado a la izquierda, con el icono pegado al inicio y el estilo existente intacto.
+- **Identidad visual**: `hero.svg`, `hero-en.svg`, `flow.svg`, `flow-en.svg`, `social-preview.svg` y `social-preview.png` pasan a la paleta verde oscura de la app de escritorio. Las capturas reales de la app no se recolorean.
+- **README**: texto para todo tipo de usuario, enlaces a escritorio y documentos legales, y créditos sin cargos.
+- **Licencia**: `LICENSE` pasa a inglés canónico (MIT, titular `storm2801`) y la traducción de referencia queda en `LICENSE.es.md`.
+- **Versión 2.2.1 (versionCode 77)**.
+
+### Notas
+- Verificación manual pendiente en dispositivos físicos Android 14/15 conectados a la WiFi de la UPR.
+
 ## [2.2.0] - 2026-12-25
 
 ### Añadido

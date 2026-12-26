@@ -4,10 +4,10 @@
 
 <br>
 
-[![Latest release](https://img.shields.io/github/v/release/storm2801/upr-proxy?style=flat-square&color=00792B&label=version)](https://github.com/storm2801/upr-proxy/releases/latest)
-[![Build](https://img.shields.io/github/actions/workflow/status/storm2801/upr-proxy/build.yml?style=flat-square&color=0C7C34&label=build)](https://github.com/storm2801/upr-proxy/actions/workflows/build.yml)
-[![Android](https://img.shields.io/badge/Android-8.0%2B-00792B?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
-[![License](https://img.shields.io/github/license/storm2801/upr-proxy?style=flat-square&color=0C7C34)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/storm2801/upr-proxy?style=flat-square&color=1F9D55&label=version)](https://github.com/storm2801/upr-proxy/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/storm2801/upr-proxy/build.yml?style=flat-square&color=2ECC71&label=build)](https://github.com/storm2801/upr-proxy/actions/workflows/build.yml)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-1F9D55?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
+[![License](https://img.shields.io/github/license/storm2801/upr-proxy?style=flat-square&color=2ECC71)](LICENSE)
 
 [Español](README.md) · [English](README_EN.md) · [Download APK](https://github.com/storm2801/upr-proxy/releases/latest) · [Documentation](docs/)
 
@@ -16,6 +16,8 @@
 ## What is it?
 
 **UPR Proxy** connects your Android phone to the University of Pinar del Río WiFi and gives you internet without configuring proxies by hand. The app creates a **local VPN**: all phone traffic goes through the UPR proxy using your campus account.
+
+> Prefer a computer? There is also **[UPR Proxy Desktop](https://github.com/storm2801/upr-proxy-desktop)** for Windows, macOS and Linux, with the same visual identity.
 
 | | |
 |---|---|
@@ -47,7 +49,7 @@ The app captures traffic through a TUN interface, forwards it to a SOCKS5 bridge
 <br>
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF4EE','primaryTextColor':'#062B18','primaryBorderColor':'#00792B','lineColor':'#54976F','secondaryColor':'#D9E9DF','tertiaryColor':'#F7FBF8','fontFamily':'Segoe UI, Roboto, Helvetica, Arial, sans-serif','actorBkg':'#EAF4EE','actorBorder':'#00792B','actorTextColor':'#062B18','signalColor':'#00792B','signalTextColor':'#3E5E4D','noteBkgColor':'#D9E9DF','noteBorderColor':'#B5D6C1'}}}%%
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#0B4024','primaryTextColor':'#F3FAF5','primaryBorderColor':'#2ECC71','lineColor':'#1F9D55','secondaryColor':'#08301B','tertiaryColor':'#04160C','fontFamily':'Segoe UI, Roboto, Helvetica, Arial, sans-serif','actorBkg':'#0B4024','actorBorder':'#2ECC71','actorTextColor':'#F3FAF5','signalColor':'#2ECC71','signalTextColor':'#B5D6C1','noteBkgColor':'#08301B','noteBorderColor':'#B5D6C1'}}}%%
 sequenceDiagram
     autonumber
     actor U as User
@@ -105,8 +107,11 @@ More details in [FAQ](docs/FAQ.md) and [Troubleshooting](docs/INSTALL.md).
 ## Privacy
 
 - Username and password are encrypted with **Android Keystore**.
-- Credentials are only sent to the UPR proxy for authentication.
-- No analytics, no trackers, no third-party servers.
+- Credentials are only sent to the UPR proxy and portal for authentication.
+- No analytics, no trackers, no project-operated servers.
+- Diagnostics are only shared when you choose to.
+
+See [PRIVACY.md](PRIVACY.md) (Spanish) for details.
 
 ## Build
 
@@ -130,14 +135,32 @@ The signed APK is written to `app/build/outputs/apk/release/`.
 | [Setup](docs/SETUP.md) | Development environment |
 | [Branches and versions](docs/BRANCHES.md) | Repository workflow |
 | [CI/CD](docs/CI-CD.md) | Automated builds and releases |
-| [Signed updates](docs/ACTUALIZACIONES.md) | Ed25519 manifest, keys and APK verification |
+| [Signed updates](docs/ACTUALIZACIONES.md) | Ed25519 manifest, keys and APK verification (Spanish) |
+| [Terms of use](TERMS.md) | Conditions of use and non-affiliation notice (Spanish) |
+| [Privacy](PRIVACY.md) | Data processed by the app and permissions (Spanish) |
+| [Third-party notices](THIRD_PARTY_NOTICES.md) | Licenses of bundled components (Spanish) |
 
 ## Credits
 
-**Creator, original idea and lead developer:** [@storm2801](https://github.com/storm2801). Conceived UPR Proxy, developed the application and made it work.
+**Creators:**
 
-**Technology Migration, Final UI design, user experience and user guide:** [@m4rc3lex](https://github.com/m4rc3lex).
+- **Héctor Manuel Gutiérrez** — [@storm2801](https://github.com/storm2801)
+- **Marcel Expósito del Collado** — [@m4rc3lex](https://github.com/m4rc3lex)
 
 ## License
 
-[MIT](LICENSE) © 2026 UPR Proxy.
+Code under the [MIT](LICENSE) license © 2026 storm2801. A Spanish reference
+translation is available in [LICENSE.es.md](LICENSE.es.md).
+
+The **Outfit** typeface is included under the SIL Open Font License 1.1; its
+text is in [`licenses/Outfit-OFL.txt`](licenses/Outfit-OFL.txt). Other
+third-party components and their licenses are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+UPR Proxy is an independent project with no affiliation, sponsorship or
+official endorsement by the University of Pinar del Río. "UPR" is used only to
+describe the campus network. Rights in third-party names and trademarks belong
+to their respective owners.
+
+By using, building or distributing the project you accept [TERMS.md](TERMS.md);
+data handling is described in [PRIVACY.md](PRIVACY.md).

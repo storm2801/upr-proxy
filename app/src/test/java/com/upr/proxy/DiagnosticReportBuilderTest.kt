@@ -12,8 +12,8 @@ class DiagnosticReportBuilderTest {
         password: String = "s3cr3t",
     ) = DiagnosticReportBuilder.Input(
         generatedAt = 1_700_000_000_000L,
-        appVersionName = "2.2.0",
-        appVersionCode = 76,
+        appVersionName = "2.2.1",
+        appVersionCode = 77,
         packageName = "com.upr.proxy",
         manufacturer = "Google",
         brand = "google",
@@ -75,7 +75,7 @@ class DiagnosticReportBuilderTest {
         }
         assertTrue(report.contains("el proxy local está activo"))
         assertTrue(report.contains("UPR Proxy") || report.contains("UPR PROXY"))
-        assertTrue(report.contains("Versión:           2.2.0 (76)"))
+        assertTrue(report.contains("Versión:           2.2.1 (77)"))
         assertTrue(report.contains("proxy.upr.edu.cu:8080"))
         assertTrue(report.contains(LogSanitizer.PLACEHOLDER))
         assertTrue(report.contains("Tipo de red:       WiFi"))

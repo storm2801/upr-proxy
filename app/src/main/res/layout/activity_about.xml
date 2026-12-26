@@ -117,7 +117,7 @@
                             android:textColor="@color/accent_text"
                             android:textSize="12sp"
                             android:textStyle="bold"
-                            tools:text="Versión 2.2.0 (76)" />
+                            tools:text="Versión 2.2.1 (77)" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -207,9 +207,11 @@
                     style="@style/Widget.UPR.Button.Accent"
                     android:layout_width="match_parent"
                     android:layout_height="46dp"
+                    android:gravity="start|center_vertical"
                     android:layout_marginTop="14dp"
                     android:text="Buscar actualizaciones"
-                    app:icon="@drawable/ic_update" />
+                    app:icon="@drawable/ic_update"
+                    app:iconGravity="textStart" />
             </LinearLayout>
 
             <!-- Ayuda -->
@@ -257,27 +259,33 @@
                     style="@style/Widget.UPR.Button.Accent"
                     android:layout_width="match_parent"
                     android:layout_height="46dp"
+                    android:gravity="start|center_vertical"
                     android:layout_marginTop="12dp"
                     android:text="Ahorro de batería"
-                    app:icon="@drawable/ic_power" />
+                    app:icon="@drawable/ic_power"
+                    app:iconGravity="textStart" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnPlayProtectHelp"
                     style="@style/Widget.UPR.Button.Ghost"
                     android:layout_width="match_parent"
                     android:layout_height="46dp"
+                    android:gravity="start|center_vertical"
                     android:layout_marginTop="8dp"
                     android:text="Guía de Play Protect"
-                    app:icon="@drawable/ic_lock" />
+                    app:icon="@drawable/ic_lock"
+                    app:iconGravity="textStart" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnFaqHelp"
                     style="@style/Widget.UPR.Button.Ghost"
                     android:layout_width="match_parent"
                     android:layout_height="46dp"
+                    android:gravity="start|center_vertical"
                     android:layout_marginTop="8dp"
                     android:text="Preguntas frecuentes"
-                    app:icon="@drawable/ic_info" />
+                    app:icon="@drawable/ic_info"
+                    app:iconGravity="textStart" />
             </LinearLayout>
 
             <!-- Creadores -->

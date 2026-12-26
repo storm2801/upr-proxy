@@ -45,3 +45,6 @@ Los mantenedores se abstendrán de participar en la revisión si tienen un confl
 ## Atribución
 
 Adaptado del [Contributor Covenant](https://www.contributor-covenant.org/es/version/2/1/code_of_conduct/), versión 2.1.
+
+Este código de conducta no crea una relación laboral, de representación ni de
+afiliación con la Universidad de Pinar del Río ni con terceros.
