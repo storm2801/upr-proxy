@@ -5,6 +5,7 @@ Guías del proyecto UPR Proxy. Empieza por la que necesites.
 | Guía | Para quién | Contenido |
 |---|---|---|
 | [Instalación y uso](INSTALL.md) | Usuarios | Instalar el APK, conectar y resolver problemas |
+| [Preguntas frecuentes](FAQ.md) | Usuarios | Dudas de uso diario, privacidad, diagnóstico y soporte |
 | [Arquitectura](ARCHITECTURE.md) | Desarrolladores | Componentes, flujo del tráfico y seguridad |
 | [Configuración](SETUP.md) | Desarrolladores | Preparar el entorno y compilar |
 | [Ramas y versiones](BRANCHES.md) | Contribuidores | Flujo de trabajo y versionado |

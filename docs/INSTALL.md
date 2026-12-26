@@ -71,6 +71,8 @@ Algunos fabricantes suspenden apps en segundo plano aunque la VPN esté activa. 
 
 ## Problemas comunes
 
+¿Otra duda? Consulta las [Preguntas frecuentes](FAQ.md).
+
 - "App no instalada" → desinstala la versión anterior (firma distinta).
 - "Play Protect bloqueó" → repite la guía de Play Protect (paso 2).
 - "Usuario o contraseña incorrectos" → revisa tus datos UPR y vuelve a intentarlo.

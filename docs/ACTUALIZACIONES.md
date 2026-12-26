@@ -8,6 +8,9 @@ comprobar tamaño, SHA-256, `versionCode`, paquete y firma del APK.
 
 La versión **2.1.1** mantiene el mismo esquema firmado, claves y reglas del
 manifiesto; solo publica la corrección de acceso directo a la intranet.
+La versión **2.2.0** conserva el mismo esquema, manifiesto y claves; añade
+diagnóstico sanitizado, tolerancia a cambios de red y ayuda de batería. La
+comprobación de actualizaciones sigue usando el manifiesto firmado.
 
 Las versiones anteriores (como 2.0.4) no tienen este actualizador: pueden
 instalar 2.1.0 manualmente desde la release. A partir de 2.1.0 las versiones

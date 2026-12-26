@@ -5,6 +5,25 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.2.0] - 2026-12-25
+
+### Añadido
+- **Preguntas frecuentes**: guía `docs/FAQ.md` enlazada desde el README, la documentación y «Acerca de → Preguntas frecuentes».
+- **Diagnóstico sanitizado exportable**: reporte sin usuario, contraseña, SSID, IP local ni DNS, con copia y archivo compartido mediante `FileProvider`.
+- **Ahorro de batería por fabricante**: pasos para Samsung, Xiaomi, Huawei, OnePlus, OPPO, vivo, Motorola y otros, accesibles desde «Acerca de».
+- **Guía de Play Protect** dentro de la app.
+
+### Cambiado
+- **Mensajes de conexión instructivos en español**: los detalles técnicos quedan solo en Logs; la VPN se detiene al perder la WiFi o cambiar de red para no usar datos móviles.
+- **Logs y Logcat sanitizados**: `LogSanitizer` redacta credenciales, tokens, cookies y parámetros sensibles antes de registrar.
+- **Versión 2.2.0 (versionCode 76)**.
+
+### Corregido
+- **Tolerancia a cambios de red**: se atienden `onLost` y los cambios de WiFi sin dejar la VPN colgada.
+
+### Notas
+- Verificación manual pendiente en dispositivos físicos Android 14/15 conectados a la WiFi de la UPR.
+
 ## [2.1.5] - 2026-12-23
 
 ### Cambiado

@@ -20,7 +20,12 @@ La app crea una VPN local que captura todo el tráfico IP, lo pasa por un SOCKS5
 | `ProxyStatus` | Estado global: conexiones, bytes, velocidad. |
 | `TestConnection` | CONNECT de prueba sin activar la VPN. |
 | `SecurePrefs` | Credenciales cifradas (AES-256-GCM). |
-| `UpdateChecker` | Consulta version.json en el repo público. |
+| `UpdateChecker` | Consulta `manifest.json` y `manifest.json.sig` de la última release; delega en `UpdateManifest`. |
+| `UpdateManifest` / `UpdateDownloader` | Valida firma Ed25519, `versionCode` y firma del APK; descarga reanudable con SHA-256 y reintentos. |
+| `LogSanitizer` / `L` | Redacta secretos antes de escribir en Logcat y en el búfer de logs. |
+| `DiagnosticReportBuilder` | Construye el reporte de soporte sin usuario, contraseña, SSID, IP local ni DNS. |
+| `ConnectionMessages` / `UprNetworkPolicy` | Mensajes instructivos en español y reglas de red permitida (WiFi UPR, pérdida o cambio de red). |
+| `DeviceHelp` | Pasos de ahorro de batería por fabricante y guía de Play Protect. |
 | `BentoBackdropView` | Fondo bento con degradados, halos verdes en deriva lenta y cuadrícula tenue. |
 | `HeroBackdropView` | Fondo animado de la tarjeta hero: ondas, contornos, estado iluminado, error y onda de conexión. |
 | `StatusOrbView` | Orbe animado de estado (reposo, procesando, conectado, error) con pulso y fundido cruzado. |
@@ -47,3 +52,6 @@ La app crea una VPN local que captura todo el tráfico IP, lo pasa por un SOCKS5
 | HTTPS obligatorio | `networkSecurityConfig` |
 | Componentes internos | `exported=false` |
 | Portapapeles | Limpieza a los 60 s |
+| Actualizaciones firmadas | Firma Ed25519 del manifiesto, SHA-256, `versionCode` y firma del APK |
+| Registro y diagnóstico | `LogSanitizer` redacta credenciales y tokens; reporte exportable sin usuario, contraseña, SSID, IP local ni DNS |
+| Red | La VPN solo se mantiene con WiFi permitida y se detiene al perderla o cambiar de red |
