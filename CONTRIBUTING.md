@@ -1,9 +1,9 @@
 # Contribuir a UPR Proxy
 
-Gracias por ayudar con **UPR Proxy**. Este proyecto es la aplicación Android de
-la Universidad de Pinar del Río, escrita en **Kotlin** con recursos XML y
-Material 3. Comparte identidad visual y flujo de trabajo con
-[UPR Proxy Desktop](https://github.com/storm2801/upr-proxy-desktop).
+Gracias por ayudar con **UPR Proxy**. Este proyecto es la aplicación Android
+para conectarte a la red de la Universidad de Pinar del Río, escrita en
+**Kotlin** con recursos XML y Material 3. Comparte identidad visual y flujo de
+trabajo con [UPR Proxy Desktop](https://github.com/storm2801/upr-proxy-desktop).
 
 - Repositorio Android y APK (este): `storm2801/upr-proxy`.
 - Aplicación de escritorio: [`storm2801/upr-proxy-desktop`](https://github.com/storm2801/upr-proxy-desktop).
@@ -18,9 +18,10 @@ comentarios y PRs para mantener un espacio colaborativo.
 
 ## Proyecto independiente y documentos legales
 
-UPR Proxy no está afiliado, patrocinado ni respaldado oficialmente por la
-Universidad de Pinar del Río (UPR). Al contribuir aceptas que tu aportación se
-publique bajo la licencia MIT del proyecto y los [Términos de uso](TERMS.md).
+UPR Proxy es un proyecto independiente mantenido por la comunidad. No cuenta
+con afiliación, patrocinio ni respaldo oficial de la Universidad de Pinar del
+Río (UPR). Al contribuir aceptas que tu aportación se publique bajo la licencia
+MIT del proyecto y los [Términos de uso](TERMS.md).
 No incluyas credenciales, datos personales ni material de terceros sin permiso.
 Los detalles sobre datos y componentes de terceros están en
 [PRIVACY.md](PRIVACY.md) y [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

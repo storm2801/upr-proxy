@@ -5,8 +5,10 @@ Capturas usadas en los README del proyecto.
 | Archivo | Contenido |
 |---|---|
 | `logo.png` | Logo oficial de la app (864 × 864, fondo transparente) |
-| `main-disconnected.png` | Pantalla principal en estado desconectado (tema oscuro) |
-| `main-light.png` | Pantalla principal en estado desconectado (tema claro) |
+| `black-theme.png` | Pantalla principal en tema oscuro, usada en los README (720 × 1354) |
+| `white-theme.png` | Pantalla principal en tema claro, usada en los README (720 × 1346) |
+| `main-disconnected.png` | Captura anterior de la pantalla principal (tema oscuro) |
+| `main-light.png` | Captura anterior de la pantalla principal (tema claro) |
 | `onboarding.png` | Primera pantalla de bienvenida |
 | `logs.png` | Logs del sistema en tema oscuro |
 | `logs-light.png` | Logs del sistema en tema claro |

@@ -18,13 +18,13 @@ de permiso.
 Los componentes de terceros incluidos o enlazados mantienen sus propias
 licencias. Consulta [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## 2. Proyecto independiente y no oficial
+## 2. Proyecto independiente de la comunidad
 
-UPR Proxy es un proyecto independiente mantenido por la comunidad. **No está
-afiliado, patrocinado, aprobado ni respaldado oficialmente por la Universidad
-de Pinar del Río (UPR) ni por sus dependencias.** El nombre «UPR» y las
+UPR Proxy es un proyecto independiente mantenido por la comunidad. No cuenta
+con afiliación, patrocinio, aprobación ni respaldo oficial de la Universidad
+de Pinar del Río (UPR) ni de sus dependencias. El nombre «UPR» y las
 referencias a la red del campus se usan solo para describir el servicio al que
-la app se conecta. Las marcas, nombres y logotipos de terceros pertenecen a sus
+se conecta la app. Las marcas, nombres y logotipos de terceros pertenecen a sus
 respectivos titulares.
 
 La app no es un producto oficial de la UPR ni sustituye los canales oficiales
