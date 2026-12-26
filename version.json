@@ -1,8 +1,8 @@
 {
-  "versionCode": 77,
-  "versionName": "2.2.1",
-  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.2.1/UPRProxy-2.2.1.apk",
-  "changelog": "v2.2.1: botones de «Acerca de» alineados a la izquierda, enlace a la app de escritorio, documentos legales, aviso de no afiliación con la UPR y nueva identidad visual en verde oscuro.",
+  "versionCode": 78,
+  "versionName": "2.2.2",
+  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.2.2/UPRProxy-2.2.2.apk",
+  "changelog": "v2.2.2: banners renovados con el icono real de la app, capturas nuevas de tema oscuro y claro en el README y aviso de proyecto independiente más cercano.",
   "mandatory": false,
-  "publishedAt": "2026-12-25"
+  "publishedAt": "2026-12-26"
 }
