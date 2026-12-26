@@ -31,8 +31,8 @@
 ## Screenshot
 
 <div align="center">
-<img src="docs/screenshots/main-disconnected.png" alt="UPR Proxy main screen in dark mode" width="300">
-<img src="docs/screenshots/main-light.png" alt="UPR Proxy main screen in light mode" width="300">
+<img src="docs/screenshots/black-theme.png" alt="UPR Proxy main screen in dark mode" width="300">
+<img src="docs/screenshots/white-theme.png" alt="UPR Proxy main screen in light mode" width="300">
 </div>
 
 <p align="center"><sub>Connection state, traffic metrics and a direct link to the intranet on one screen.</sub></p>
@@ -157,10 +157,11 @@ text is in [`licenses/Outfit-OFL.txt`](licenses/Outfit-OFL.txt). Other
 third-party components and their licenses are listed in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-UPR Proxy is an independent project with no affiliation, sponsorship or
-official endorsement by the University of Pinar del Río. "UPR" is used only to
-describe the campus network. Rights in third-party names and trademarks belong
-to their respective owners.
+UPR Proxy is an independent project maintained by the community. It has no
+affiliation, sponsorship or official endorsement from the University of Pinar
+del Río (UPR) or its departments; the name "UPR" is used only to describe the
+campus network. Rights in third-party names and trademarks belong to their
+respective owners.
 
 By using, building or distributing the project you accept [TERMS.md](TERMS.md);
 data handling is described in [PRIVACY.md](PRIVACY.md).

@@ -5,6 +5,13 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Cambiado
+- **Capturas del README**: `docs/screenshots/black-theme.png` y `white-theme.png` sustituyen a las capturas anteriores en ambos README.
+- **Banners**: `hero.svg`, `hero-en.svg` y `social-preview.svg` renovados con la composición, el flujo de tráfico y el icono de la app de escritorio; `social-preview.png` regenerado.
+- **Aviso de proyecto independiente**: redacción más cercana en README y documentos legales, manteniendo que no hay afiliación, patrocinio ni respaldo oficial de la Universidad de Pinar del Río.
+
 ## [2.2.1] - 2026-12-25
 
 ### Añadido
