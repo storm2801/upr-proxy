@@ -14,8 +14,12 @@ La versión **2.2.1** mantiene el mismo esquema, manifiesto y claves; alinea los
 botones de «Acerca de», añade documentos legales y actualiza la identidad visual.
 La versión **2.2.2** mantiene el mismo esquema, manifiesto y claves; renueva
 los banners y las capturas del README y suaviza el aviso de proyecto
-independiente. La comprobación de actualizaciones sigue usando el manifiesto
-firmado.
+independiente.
+La versión **2.2.3** mantiene el mismo esquema, manifiesto y claves; moderniza
+Gradle, AGP, Kotlin, `compileSdk` y dependencias, publica un único APK por
+release y corrige el receptor de estado en Android 14 y el manejo de claves
+inválidas en las actualizaciones. La comprobación de actualizaciones sigue
+usando el manifiesto firmado.
 
 Las versiones anteriores (como 2.0.4) no tienen este actualizador: pueden
 instalar 2.1.0 manualmente desde la release. A partir de 2.1.0 las versiones
