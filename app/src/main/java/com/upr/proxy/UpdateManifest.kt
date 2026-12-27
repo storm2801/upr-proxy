@@ -98,7 +98,14 @@ object UpdateManifest {
         val publicKey = decodeBase64(publicKeyB64, "clave pública")
         if (publicKey.size != 32) throw InvalidManifest("Clave pública inválida")
         val verifier = Ed25519Signer()
-        verifier.init(false, Ed25519PublicKeyParameters(publicKey, 0))
+        // BouncyCastle 1.87 valida el punto al construir la clave y lanza
+        // IllegalArgumentException si los 32 bytes no forman una clave Ed25519.
+        val publicKeyParams = try {
+            Ed25519PublicKeyParameters(publicKey, 0)
+        } catch (error: IllegalArgumentException) {
+            throw InvalidManifest("La firma del manifiesto no es válida")
+        }
+        verifier.init(false, publicKeyParams)
         verifier.update(manifestBytes, 0, manifestBytes.size)
         if (!verifier.verifySignature(signature)) {
             throw InvalidManifest("La firma del manifiesto no es válida")

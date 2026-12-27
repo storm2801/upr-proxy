@@ -79,7 +79,7 @@ sequenceDiagram
 3. If Play Protect shows a warning, choose **Install anyway**. This is normal for apps distributed outside the Play Store.
 4. Open the app, enter your UPR username and password, and tap **Connect**. Accept the VPN permission the first time.
 
-> **Which APK should I download?** `UPRProxy-<version>.apk` is the normal install. `UPRProxy-key8e637c7c.apk` is only for devices running the old variant with that signature. The built-in updater picks the right file automatically.
+> **Which APK should I download?** `UPRProxy-<version>.apk` is the only APK in each release. Install it on any device; the built-in updater uses that same file.
 
 **Requirements:** Android 8.0 or later · ARMv7/ARM64 · UPR WiFi · UPR account.
 
@@ -115,7 +115,7 @@ See [PRIVACY.md](PRIVACY.md) (Spanish) for details.
 
 ## Build
 
-Requirements: **JDK 17** and **Android SDK 34**.
+Requirements: **JDK 17** and **Android SDK 36**.
 
 ```bash
 git clone https://github.com/storm2801/upr-proxy.git

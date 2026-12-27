@@ -18,7 +18,7 @@ La CI no necesita secretos de firma.
 ## Flujo de release
 
 ```
-Tag vX.Y.Z → Comprobar versionName → Restaurar keystore → assembleRelease + APK histórico → SHA-256 → notas de CHANGELOG.md ([MANDATORY] opcional) → manifest.json + manifest.json.sig (Ed25519) → Verificar firma → GitHub Release → Verificar manifiesto publicado
+Tag vX.Y.Z → Comprobar versionName → Restaurar keystore → assembleRelease → SHA-256 → notas de CHANGELOG.md ([MANDATORY] opcional) → manifest.json + manifest.json.sig (Ed25519) → Verificar firma → GitHub Release → Verificar manifiesto publicado
 ```
 
 Duración típica: 2-4 minutos.
@@ -35,10 +35,6 @@ En Settings → Secrets and variables → Actions:
 | `KEY_PASSWORD` | Contraseña de la clave |
 | `UPDATE_SIGNING_KEY` | Clave privada PKCS#8 Ed25519 de `android-2026-01` en PEM o base64 del PEM; firma `manifest.json` |
 | `UPDATE_SIGNING_KEY_NEXT` | Reservada para la rotación a `android-2027-01`; el workflow actual no la usa |
-| `KEYSTORE_ALT_BASE64` | Opcional: keystore histórico alternativo |
-| `KEYSTORE_ALT_PASSWORD` | Opcional: contraseña del keystore alternativo |
-| `KEY_ALIAS_ALT` | Opcional: alias del keystore alternativo |
-| `KEY_PASSWORD_ALT` | Opcional: contraseña de la clave alternativa |
 
 ## Crear un keystore de prueba
 
@@ -55,10 +51,10 @@ Copia `keystore.b64` al secret `KEYSTORE_BASE64`.
 ## Resultado
 
 - Sin etiqueta: APK debug como artifact (14 días).
-- Con etiqueta `v*`: release público con `UPRProxy-<versión>.apk`, la variante
-  de clave histórica si está configurada, `SHA256SUMS.txt`, `manifest.json` y
-  `manifest.json.sig`. El workflow descarga ambos archivos de la release
-  publicada y vuelve a verificar la firma.
+- Con etiqueta `v*`: release público con `UPRProxy-<versión>.apk`,
+  `SHA256SUMS.txt`, `manifest.json` y `manifest.json.sig`. El workflow descarga
+  el manifiesto y su firma de la release publicada y vuelve a verificar la
+  firma.
 - Si la etiqueta no coincide con `versionName` de `app/build.gradle`, el
   workflow falla antes de firmar.
 - `version.json` se actualiza a mano en el PR de release; el workflow no lo

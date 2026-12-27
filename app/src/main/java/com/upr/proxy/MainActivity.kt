@@ -310,12 +310,8 @@ class MainActivity : AppCompatActivity() {
         }
         actualizarBotonYEstado()
         val f = IntentFilter(ProxyVpnService.ACTION_STATE_CHANGED)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(stateReceiver, f, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            registerReceiver(stateReceiver, f)
-        }
+        // Emisor y receptor comparten UID: no hace falta exponer el receptor.
+        ContextCompat.registerReceiver(this, stateReceiver, f, ContextCompat.RECEIVER_NOT_EXPORTED)
         mostrarVersion()
         syncWithService()
         ui.removeCallbacks(refreshRunnable)

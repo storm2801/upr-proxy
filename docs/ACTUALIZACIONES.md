@@ -74,16 +74,6 @@ No se usa la API de GitHub para consultar la versión. El APK se descarga de
       "size": 12345678,
       "sha256": "<64 caracteres hexadecimales en minúscula>",
       "version_code": 70
-    },
-    {
-      "os": "android",
-      "arch": "universal",
-      "kind": "apk",
-      "name": "UPRProxy-key8e637c7c.apk",
-      "size": 12345678,
-      "sha256": "<64 caracteres hexadecimales en minúscula>",
-      "version_code": 70,
-      "signature_prefix": "8e637c7c"
     }
   ]
 }
@@ -102,12 +92,10 @@ Reglas que valida el cliente antes de confiar en el manifiesto:
   `[A-Za-z0-9._-]`, tamaño entre 1 byte y 512 MiB, SHA-256 hexadecimal de 64
   caracteres y `version_code` positivo. Todos los APK deben compartir el
   mismo `version_code`.
-- `signature_prefix` es opcional: 8 caracteres hexadecimales en minúscula que
-  identifican la huella SHA-256 de la firma del APK. El APK principal no lleva
-  prefijo y se usa como opción para instalaciones nuevas o con la clave
-  principal. Los APK con prefijo permiten actualizar instalaciones firmadas
-  con otra clave histórica. No puede haber dos activos con el mismo nombre ni
-  con el mismo prefijo.
+- `signature_prefix` es opcional y queda reservado en el esquema: 8 caracteres
+  hexadecimales en minúscula que identifican la huella SHA-256 de la firma de
+  un APK. Las releases actuales publican un único APK principal sin prefijo. No
+  puede haber dos activos con el mismo nombre ni con el mismo prefijo.
 - La app elige el APK cuyo `signature_prefix` coincide con los 8 primeros
   caracteres hexadecimales de la huella SHA-256 de la firma instalada; si no
   existe, usa el APK principal sin prefijo.
@@ -198,8 +186,7 @@ nuevo.
   las notas publicadas. La app lee únicamente el campo firmado del manifiesto;
   no interpreta prefijos en las notas.
 - Si falta el APK principal `UPRProxy-<versión>.apk`, el manifiesto no se
-  genera y el workflow falla. Los APK alternativos `UPRProxy-key<8hex>.apk` se
-  incluyen automáticamente con su `signature_prefix`.
+  genera y el workflow falla. Cada release publica solo ese APK.
 - El script `scripts/update-manifest.mjs` usa solo módulos integrados de Node
   y se prueba en CI con `node --test scripts/update-manifest.test.mjs`.
 

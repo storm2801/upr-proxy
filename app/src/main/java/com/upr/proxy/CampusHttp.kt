@@ -46,7 +46,7 @@ class CampusHttp private constructor() {
     private class ProxyAuthException : Exception("Usuario o contraseña del proxy incorrectos")
 
     /** Decodifica transfer-encoding: chunked. */
-    private class ChunkedInputStream(private val input: InputStream) : InputStream() {
+    internal class ChunkedInputStream(private val input: InputStream) : InputStream() {
         private var remaining: Long = 0
         private var done = false
         private var needCrlf = false
