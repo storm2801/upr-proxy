@@ -31,7 +31,7 @@ Los detalles sobre datos y componentes de terceros están en
 ### Requisitos
 
 - **JDK 17** (Temurin recomendado).
-- **Android SDK 34**: `platforms;android-34` y `build-tools;34.0.0`.
+- **Android SDK 36**: `platforms;android-36` y `build-tools;36.0.0`.
 - Un dispositivo o emulador Android 8.0 (API 26) o superior para pruebas de
   interfaz.
 - No se necesita keystore para compilar en debug.
@@ -44,6 +44,10 @@ cd upr-proxy
 echo "sdk.dir=$ANDROID_HOME" > local.properties
 ./gradlew assembleDebug
 ```
+
+Por defecto Gradle usa `google()` y `mavenCentral()`. Si tu red tiene acceso
+lento a esos repositorios, activa los espejos de Aliyun con `-PuprMirrors` o
+exportando `UPR_USE_MIRRORS=1` antes de ejecutar `./gradlew`.
 
 El APK debug queda en `app/build/outputs/apk/debug/app-debug.apk`. Para
 instalarlo en un dispositivo o emulador conectado:
@@ -106,6 +110,8 @@ La guía ampliada de SDK en Linux está en [`docs/SETUP.md`](docs/SETUP.md).
 Desde la raíz del repositorio:
 
 ```sh
+node scripts/check-version.mjs
+node --test scripts/update-manifest.test.mjs
 ./gradlew assembleDebug
 ./gradlew lintDebug
 ./gradlew testDebugUnitTest
@@ -167,7 +173,7 @@ Atajos útiles de depuración en emulador:
      (debe coincidir con `versionName` de `app/build.gradle`).
   6. El workflow `.github/workflows/release.yml` comprueba esa coincidencia,
      firma el APK con los secretos del repositorio y publica la release con
-     `UPRProxy-<versión>.apk` y la variante de clave histórica si existe.
+     `UPRProxy-<versión>.apk`.
   7. Verificar el APK publicado, el `versionCode` y la actualización desde la
      app.
 - No mezcles etiquetas de Android con las de escritorio (`desktop-vX.Y.Z`).

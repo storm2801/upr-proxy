@@ -78,9 +78,8 @@ Play Protect** tienes los pasos, igual que en [INSTALACIÓN](INSTALL.md#2-gu%C3%
 
 ### ¿Qué APK debo descargar?
 
-`UPRProxy-<versión>.apk` es la instalación normal. `UPRProxy-key8e637c7c.apk`
-es solo para equipos que tengan instalada la variante antigua con esa firma. El
-actualizador interno elige el archivo correcto automáticamente.
+`UPRProxy-<versión>.apk` es el único APK de cada release. Instálalo en
+cualquier equipo; el actualizador interno usa ese mismo archivo.
 
 ### ¿Cómo se actualiza la app?
 
@@ -96,7 +95,7 @@ las actualizaciones posteriores. Más detalles en
 ### Aparece «App no instalada»
 
 La versión instalada tiene una firma distinta o es más antigua. Desinstala la
-versión anterior e instala el APK correspondiente a tu firma.
+versión anterior e instala el `UPRProxy-<versión>.apk` de la última release.
 
 ### ¿Qué es el modo desarrollador?
 

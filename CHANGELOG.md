@@ -5,6 +5,23 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Añadido
+- **CI**: comprobación de coherencia de versión con `scripts/check-version.mjs` y Dependabot para Gradle y GitHub Actions.
+- **Pruebas**: `CampusHttpChunkedTest` cubre la decodificación `Transfer-Encoding: chunked` usada por las actualizaciones.
+
+### Cambiado
+- **CI**: acciones actualizadas a sus últimas versiones mayores (`checkout@v7`, `setup-java@v6.3.0`, `setup-node@v7`, `cache@v6`, `upload-artifact@v7`, `action-gh-release@v3.1.1`).
+- **Android**: Gradle 8.14.9, AGP 8.13.2, Kotlin 2.4.21, `compileSdk 36` y dependencias actualizadas (AppCompat 1.8.0, Material 1.14.0, ConstraintLayout 2.2.2, RecyclerView 1.4.0, Security Crypto 1.1.0, SplashScreen 1.2.0, Gson 2.15.0, BouncyCastle 1.87). `targetSdk` sigue en 34 hasta validar edge-to-edge en dispositivo real.
+- **Publicación**: se elimina el APK firmado con clave alternativa y sus secretos; cada release publica un único `UPRProxy-<versión>.apk`.
+- **Gradle**: los espejos de Aliyun pasan a ser opcionales con `-PuprMirrors` o `UPR_USE_MIRRORS=1`; por defecto se usan `google()` y `mavenCentral()`.
+
+### Corregido
+- **Android 14+**: `MainActivity` registra el receptor de estado con `ContextCompat.registerReceiver` y `RECEIVER_NOT_EXPORTED`, como exige Android 14 para transmisiones no protegidas.
+- **Actualizaciones**: `UpdateManifest` trata una clave pública Ed25519 inválida como error de firma en lugar de propagar `IllegalArgumentException` con BouncyCastle 1.87.
+- **Diagnóstico**: `DiagnosticReport` maneja `applicationInfo` nulo con `compileSdk 36`.
+
 ## [2.2.2] - 2026-12-26
 
 ### Cambiado

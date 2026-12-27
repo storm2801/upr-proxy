@@ -86,6 +86,7 @@ object DiagnosticReport {
                 pi.versionCode.toLong()
             }
             val ai: ApplicationInfo = pi.applicationInfo
+                ?: error("applicationInfo ausente")
             debugBuild = (ai.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
             apkSizeMb = File(ai.sourceDir).length() / (1024.0 * 1024.0)
             signaturePrefix = runCatching {

@@ -73,7 +73,7 @@ Algunos fabricantes suspenden apps en segundo plano aunque la VPN esté activa. 
 
 ¿Otra duda? Consulta las [Preguntas frecuentes](FAQ.md).
 
-- "App no instalada" → desinstala la versión anterior (firma distinta).
+- "App no instalada" → desinstala la versión anterior (firma distinta) e instala el APK de la última release.
 - "Play Protect bloqueó" → repite la guía de Play Protect (paso 2).
 - "Usuario o contraseña incorrectos" → revisa tus datos UPR y vuelve a intentarlo.
 - "No se pudo contactar el proxy" → confirma que estás en la WiFi de la UPR y pulsa **Probar conexión**.

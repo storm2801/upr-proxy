@@ -37,7 +37,7 @@ Añade las dos líneas export a ~/.bashrc.
 
 ```bash
 sdkmanager --licenses
-sdkmanager "platforms;android-34" "build-tools;34.0.0"
+sdkmanager "platforms;android-36" "build-tools;36.0.0"
 ```
 
 ## 3. Compilar
