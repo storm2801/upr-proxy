@@ -157,11 +157,5 @@ está en [`licenses/Outfit-OFL.txt`](licenses/Outfit-OFL.txt). El resto de
 componentes de terceros y sus licencias están en
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-UPR Proxy es un proyecto independiente mantenido por la comunidad. No cuenta
-con afiliación, patrocinio ni respaldo oficial de la Universidad de Pinar del
-Río (UPR) ni de sus dependencias; el nombre «UPR» se usa solo para describir la
-red del campus. Los derechos sobre nombres y marcas de terceros pertenecen a
-sus titulares.
-
 Al usar, compilar o distribuir el proyecto aceptas [TERMS.md](TERMS.md); el
 tratamiento de datos se describe en [PRIVACY.md](PRIVACY.md).
