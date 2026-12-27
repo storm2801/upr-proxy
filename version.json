@@ -1,8 +1,8 @@
 {
-  "versionCode": 78,
-  "versionName": "2.2.2",
-  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.2.2/UPRProxy-2.2.2.apk",
-  "changelog": "v2.2.2: banners renovados con el icono real de la app, capturas nuevas de tema oscuro y claro en el README y aviso de proyecto independiente más cercano.",
+  "versionCode": 79,
+  "versionName": "2.2.3",
+  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.2.3/UPRProxy-2.2.3.apk",
+  "changelog": "v2.2.3: Gradle 8.14.9, AGP 8.13.2 y Kotlin 2.4.21; compileSdk 36 y dependencias actualizadas; receptor seguro en Android 14; correcciones de actualizaciones y diagnóstico; CI más estricta y un único APK por release.",
   "mandatory": false,
-  "publishedAt": "2026-12-26"
+  "publishedAt": "2026-12-27"
 }
