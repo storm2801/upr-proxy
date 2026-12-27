@@ -67,6 +67,7 @@ keyAlias=upr-proxy
 keyPassword=TU_PASSWORD_CLAVE
 ```
 
-Luego: ./gradlew assembleRelease
+R8 necesita más heap para minificar. Si `assembleRelease` falla por memoria,
+ejecuta `./gradlew assembleRelease -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"`.
 
 > Nunca subas upr-proxy.jks ni keystore.properties al repositorio.
