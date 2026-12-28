@@ -469,7 +469,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="5dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_creator_card"
+                    android:background="@drawable/bg_creator_card_featured"
                     android:orientation="vertical"
                     android:padding="11dp">
 
