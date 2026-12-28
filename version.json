@@ -1,8 +1,8 @@
 {
-  "versionCode": 80,
-  "versionName": "2.2.4",
-  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.2.4/UPRProxy-2.2.4.apk",
-  "changelog": "v2.2.4: tarjetas de creadores en «Acerca de» con avatar de GitHub, rol y enlaces sociales; botones de LinkedIn visibles hasta configurar sus perfiles; colores para tema claro y oscuro.",
+  "versionCode": 81,
+  "versionName": "2.2.5",
+  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.2.5/UPRProxy-2.2.5.apk",
+  "changelog": "v2.2.5: las dos tarjetas de creadores de «Acerca de» llevan borde verde activo y quedan alineadas a la misma altura.",
   "mandatory": false,
   "publishedAt": "2026-12-28"
 }

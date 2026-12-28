@@ -5,6 +5,11 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.2.5] - 2026-12-28
+
+### Cambiado
+- **«Acerca de» · Creadores**: la tarjeta de Marcel lleva también el borde verde activo, igual que la de Héctor. Ambas comparten anchura, altura y alineación interna; se retira el fondo de tarjeta atenuada.
+
 ## [2.2.4] - 2026-12-28
 
 ### Cambiado
