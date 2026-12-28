@@ -1,8 +1,8 @@
 {
-  "versionCode": 81,
-  "versionName": "2.2.5",
-  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.2.5/UPRProxy-2.2.5.apk",
-  "changelog": "v2.2.5: las dos tarjetas de creadores de «Acerca de» llevan borde verde activo y quedan alineadas a la misma altura.",
+  "versionCode": 82,
+  "versionName": "2.2.6",
+  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.2.6/UPRProxy-2.2.6.apk",
+  "changelog": "v2.2.6: las tarjetas de creadores de «Acerca de» ganan margen, relleno y espacio para nombres y handles; ambas mantienen el borde verde activo.",
   "mandatory": false,
   "publishedAt": "2026-12-28"
 }
