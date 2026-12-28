@@ -335,11 +335,11 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="5dp"
+                    android:layout_marginEnd="4dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_creator_card_featured"
                     android:orientation="vertical"
-                    android:padding="11dp">
+                    android:padding="12dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -348,13 +348,13 @@
                         android:orientation="horizontal">
 
                         <FrameLayout
-                            android:layout_width="38dp"
-                            android:layout_height="38dp"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
                             android:background="@drawable/bg_creator_avatar_ring">
 
                             <ImageView
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
+                                android:layout_width="30dp"
+                                android:layout_height="30dp"
                                 android:layout_gravity="center"
                                 android:contentDescription="Foto de perfil de Héctor Manuel"
                                 android:scaleType="fitCenter"
@@ -382,7 +382,7 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="1dp"
+                                android:layout_marginTop="2dp"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/outfit_medium"
                                 android:maxLines="1"
@@ -393,7 +393,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
+                                android:layout_marginTop="5dp"
                                 android:background="@drawable/bg_creator_badge"
                                 android:fontFamily="@font/outfit_semibold"
                                 android:includeFontPadding="false"
@@ -411,8 +411,8 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:layout_marginTop="9dp"
-                        android:layout_marginBottom="7dp"
+                        android:layout_marginTop="10dp"
+                        android:layout_marginBottom="8dp"
                         android:background="@color/border_soft" />
 
                     <LinearLayout
@@ -467,11 +467,11 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
+                    android:layout_marginStart="4dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_creator_card_featured"
                     android:orientation="vertical"
-                    android:padding="11dp">
+                    android:padding="12dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -480,13 +480,13 @@
                         android:orientation="horizontal">
 
                         <FrameLayout
-                            android:layout_width="38dp"
-                            android:layout_height="38dp"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
                             android:background="@drawable/bg_creator_avatar_ring">
 
                             <ImageView
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
+                                android:layout_width="30dp"
+                                android:layout_height="30dp"
                                 android:layout_gravity="center"
                                 android:contentDescription="Foto de perfil de Marcel"
                                 android:scaleType="fitCenter"
@@ -514,7 +514,7 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="1dp"
+                                android:layout_marginTop="2dp"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/outfit_medium"
                                 android:maxLines="1"
@@ -525,7 +525,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
+                                android:layout_marginTop="5dp"
                                 android:background="@drawable/bg_creator_badge"
                                 android:fontFamily="@font/outfit_semibold"
                                 android:includeFontPadding="false"
@@ -543,8 +543,8 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:layout_marginTop="9dp"
-                        android:layout_marginBottom="7dp"
+                        android:layout_marginTop="10dp"
+                        android:layout_marginBottom="8dp"
                         android:background="@color/border_soft" />
 
                     <LinearLayout
