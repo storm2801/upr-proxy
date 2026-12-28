@@ -5,6 +5,13 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.2.4] - 2026-12-28
+
+### Cambiado
+- **«Acerca de» · Creadores**: Héctor Manuel (`@storm2801`) y Marcel (`@m4rc3lex`) aparecen en tarjetas lado a lado con su avatar de GitHub, rol, botón de GitHub, botón de LinkedIn y enlace externo al perfil. La cabecera «Creadores» muestra el contador de creadores.
+- **Tema claro y oscuro**: nuevos colores para el borde activo de la tarjeta destacada y el aro del avatar.
+- **Botones de LinkedIn**: quedan visibles pero desactivados hasta configurar los perfiles; se activan solos al rellenar su URL en `AboutActivity`.
+
 ## [2.2.3] - 2026-12-27
 
 ### Añadido

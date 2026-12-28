@@ -92,6 +92,10 @@
     <color name="track_off">#D6E5DC</color>
     <color name="knob_off">#FFFFFF</color>
 
+    <!-- Tarjetas de creadores -->
+    <color name="creator_border_active">#9900792B</color>
+    <color name="creator_ring">#8000792B</color>
+
     <!-- Insignias y estados -->
     <color name="badge_bg">#1A00792B</color>
     <color name="badge_border">#3300792B</color>

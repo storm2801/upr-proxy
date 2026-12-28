@@ -51,8 +51,12 @@ class AboutActivity : AppCompatActivity() {
 
         findViewById<View>(R.id.btnBackAbout).setOnClickListener { finish() }
         findViewById<View>(R.id.btnCheckUpdates).setOnClickListener { buscarActualizacion() }
-        findViewById<View>(R.id.btnCreatorHector).setOnClickListener { openUrl(HECTOR_URL) }
-        findViewById<View>(R.id.btnCreatorMarcel).setOnClickListener { openUrl(MARCEL_URL) }
+        bindLink(R.id.btnCreatorHectorGithub, HECTOR_URL)
+        bindLink(R.id.btnCreatorHectorProfile, HECTOR_URL)
+        bindLink(R.id.btnCreatorMarcelGithub, MARCEL_URL)
+        bindLink(R.id.btnCreatorMarcelProfile, MARCEL_URL)
+        bindLinkedin(R.id.btnCreatorHectorLinkedin, HECTOR_LINKEDIN_URL, "LinkedIn de Héctor Manuel")
+        bindLinkedin(R.id.btnCreatorMarcelLinkedin, MARCEL_LINKEDIN_URL, "LinkedIn de Marcel")
         findViewById<View>(R.id.btnRepository).setOnClickListener { openUrl(REPO_URL) }
         findViewById<View>(R.id.btnBatteryHelp).setOnClickListener { showBatteryHelp() }
         findViewById<View>(R.id.btnPlayProtectHelp).setOnClickListener { showPlayProtectHelp() }
@@ -125,6 +129,21 @@ class AboutActivity : AppCompatActivity() {
     private fun openDevMenu() {
         startActivity(Intent(this, DevMenuActivity::class.java))
         overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
+    }
+
+    private fun bindLink(viewId: Int, url: String) {
+        findViewById<View>(viewId).setOnClickListener { openUrl(url) }
+    }
+
+    /** El botón de LinkedIn solo se activa cuando hay un perfil configurado. */
+    private fun bindLinkedin(viewId: Int, url: String, label: String) {
+        if (url.isBlank()) return
+        findViewById<View>(viewId).apply {
+            isEnabled = true
+            alpha = 1f
+            contentDescription = label
+            setOnClickListener { openUrl(url) }
+        }
     }
 
     private fun openUrl(url: String) {
@@ -301,5 +320,9 @@ class AboutActivity : AppCompatActivity() {
         private const val FAQ_URL = "https://github.com/storm2801/upr-proxy/blob/main/docs/FAQ.md"
         private const val HECTOR_URL = "https://github.com/storm2801"
         private const val MARCEL_URL = "https://github.com/m4rc3lex"
+        // Perfiles de LinkedIn pendientes de confirmar: mientras estén vacíos,
+        // los botones quedan visibles pero desactivados.
+        private const val HECTOR_LINKEDIN_URL = ""
+        private const val MARCEL_LINKEDIN_URL = ""
     }
 }
