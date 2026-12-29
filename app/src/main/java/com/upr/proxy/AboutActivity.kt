@@ -320,9 +320,9 @@ class AboutActivity : AppCompatActivity() {
         private const val FAQ_URL = "https://github.com/storm2801/upr-proxy/blob/main/docs/FAQ.md"
         private const val HECTOR_URL = "https://github.com/storm2801"
         private const val MARCEL_URL = "https://github.com/m4rc3lex"
-        // Perfiles de LinkedIn pendientes de confirmar: mientras estén vacíos,
-        // los botones quedan visibles pero desactivados.
-        private const val HECTOR_LINKEDIN_URL = ""
+        private const val HECTOR_LINKEDIN_URL =
+            "https://www.linkedin.com/in/h%C3%A9ctor-manuel-guti%C3%A9rrez-vald%C3%A9s-857139430/"
+        // Perfil de Marcel pendiente de confirmar: su botón queda atenuado.
         private const val MARCEL_LINKEDIN_URL = ""
     }
 }

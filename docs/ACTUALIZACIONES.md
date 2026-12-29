@@ -15,10 +15,9 @@ botones de «Acerca de», añade documentos legales y actualiza la identidad vis
 La versión **2.2.2** mantiene el mismo esquema, manifiesto y claves; renueva
 los banners y las capturas del README y suaviza el aviso de proyecto
 independiente.
-La versión **2.2.6** mantiene el mismo esquema, manifiesto y claves; mejora el
-espaciado de las tarjetas de creadores de «Acerca de» con más margen y relleno
-para nombres y handles, conserva el borde verde en ambas tarjetas y la
-disposición lado a lado con avatar de GitHub, rol y enlaces sociales. La
+La versión **2.2.7** mantiene el mismo esquema, manifiesto y claves; activa el
+botón de LinkedIn de Héctor en «Acerca de», conserva el de Marcel atenuado hasta
+tener su perfil y renueva las capturas y la demostración animada del README. La
 comprobación de actualizaciones sigue usando el manifiesto firmado.
 
 Las versiones anteriores (como 2.0.4) no tienen este actualizador: pueden

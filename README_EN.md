@@ -28,14 +28,25 @@
 | **Direct intranet** | Traffic to `*.upr.edu.cu` and private IPv4 ranges goes directly over WiFi; everything else uses the proxy. |
 | **Light and dark theme** | Switch between dark and light modes from the moon/sun button in the header, just like the desktop app. |
 
-## Screenshot
+## Screenshots
 
 <div align="center">
-<img src="docs/screenshots/black-theme.png" alt="UPR Proxy main screen in dark mode" width="300">
-<img src="docs/screenshots/white-theme.png" alt="UPR Proxy main screen in light mode" width="300">
+  <img src="docs/screenshots/demo.gif" alt="Animated demo: start, connection, About with the creators and light theme" width="340">
 </div>
 
-<p align="center"><sub>Connection state, traffic metrics and a direct link to the intranet on one screen.</sub></p>
+| Disconnected (dark) | Disconnected (light) |
+| --- | --- |
+| ![Main screen in dark mode, disconnected](docs/screenshots/black-theme.png) | ![Main screen in light mode, disconnected](docs/screenshots/white-theme.png) |
+
+| Connected (dark) | Connected (light) |
+| --- | --- |
+| ![Main screen connected in dark mode](docs/screenshots/connected-dark.png) | ![Main screen connected in light mode](docs/screenshots/connected-light.png) |
+
+| About · Creators (dark) | About · Creators (light) |
+| --- | --- |
+| ![Creators in About, dark mode](docs/screenshots/about-creators.png) | ![Creators in About, light mode](docs/screenshots/about-creators-light.png) |
+
+<p align="center"><sub>Connection state, traffic metrics and a direct link to the intranet on one screen. The “Connected” screenshots are an emulator demo against a simulated local proxy (<code>10.0.2.2:18080</code>), not a validation of the UPR network.</sub></p>
 
 ## How it works
 
