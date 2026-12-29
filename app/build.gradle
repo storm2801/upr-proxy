@@ -19,8 +19,8 @@ android {
         // targetSdk 34: subir a 35+ activa edge-to-edge obligatorio en Android 15+
         // y exige revisar los insets de todas las pantallas en dispositivo real.
         targetSdk 34
-        versionCode 82
-        versionName "2.2.6"
+        versionCode 83
+        versionName "2.2.7"
 
         // Solo incluir las arquitecturas ARM (99% de los móviles modernos)
         ndk {

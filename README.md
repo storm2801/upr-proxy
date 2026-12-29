@@ -31,11 +31,22 @@
 ## Capturas
 
 <div align="center">
-<img src="docs/screenshots/black-theme.png" alt="Pantalla principal de UPR Proxy en modo oscuro" width="300">
-<img src="docs/screenshots/white-theme.png" alt="Pantalla principal de UPR Proxy en modo claro" width="300">
+  <img src="docs/screenshots/demo.gif" alt="Demostración animada: inicio, conexión, «Acerca de» con los creadores y tema claro" width="340">
 </div>
 
-<p align="center"><sub>Estado, métricas de tráfico y acceso directo a la intranet en una sola pantalla.</sub></p>
+| Sin conexión (oscuro) | Sin conexión (claro) |
+| --- | --- |
+| ![Pantalla principal en modo oscuro sin conexión](docs/screenshots/black-theme.png) | ![Pantalla principal en modo claro sin conexión](docs/screenshots/white-theme.png) |
+
+| Conectado (oscuro) | Conectado (claro) |
+| --- | --- |
+| ![Pantalla principal conectada en modo oscuro](docs/screenshots/connected-dark.png) | ![Pantalla principal conectada en modo claro](docs/screenshots/connected-light.png) |
+
+| «Acerca de» · Creadores (oscuro) | «Acerca de» · Creadores (claro) |
+| --- | --- |
+| ![Creadores en Acerca de, modo oscuro](docs/screenshots/about-creators.png) | ![Creadores en Acerca de, modo claro](docs/screenshots/about-creators-light.png) |
+
+<p align="center"><sub>Estado, métricas de tráfico y acceso directo a la intranet en una sola pantalla. Las capturas «Conectado» son una demostración en emulador con un proxy local simulado (<code>10.0.2.2:18080</code>), no una validación de la red de la UPR.</sub></p>
 
 ## Cómo funciona
 

@@ -5,6 +5,15 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/),
 y este proyecto se adhiere al [Versionado Semántico](https://semver.org/lang/es/).
 
+## [2.2.7] - 2026-12-29
+
+### Añadido
+- **«Acerca de» · Creadores**: el botón de LinkedIn de Héctor Manuel abre su perfil. El de Marcel sigue atenuado y deshabilitado hasta recibir su perfil.
+- **Capturas y demostración**: capturas nuevas de la pantalla principal en tema oscuro y claro, con estados desconectado y conectado, y un `demo.gif` animado. Las capturas de «Conectado» se tomaron en emulador contra un proxy local simulado y se documentan como demostración, no como validación de la red UPR.
+
+### Cambiado
+- **README**: renueva la sección de capturas en español e inglés, con el GIF, los estados conectados y la nota de demostración.
+
 ## [2.2.6] - 2026-12-28
 
 ### Cambiado

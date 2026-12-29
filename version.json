@@ -1,8 +1,8 @@
 {
-  "versionCode": 82,
-  "versionName": "2.2.6",
-  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.2.6/UPRProxy-2.2.6.apk",
-  "changelog": "v2.2.6: las tarjetas de creadores de «Acerca de» ganan margen, relleno y espacio para nombres y handles; ambas mantienen el borde verde activo.",
+  "versionCode": 83,
+  "versionName": "2.2.7",
+  "apkUrl": "https://github.com/storm2801/upr-proxy/releases/download/v2.2.7/UPRProxy-2.2.7.apk",
+  "changelog": "v2.2.7: LinkedIn de Héctor activo en «Acerca de», capturas nuevas con estado conectado y tema claro/oscuro, demo animada y una nota clara de que las capturas conectadas son una demostración con proxy local.",
   "mandatory": false,
-  "publishedAt": "2026-12-28"
+  "publishedAt": "2026-12-29"
 }
